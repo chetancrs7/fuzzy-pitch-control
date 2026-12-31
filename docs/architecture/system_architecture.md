@@ -1,6 +1,6 @@
 # System architecture
 
-This document describes the intended design of the complete project. **The project setup and the turbine model exist today. Every other component is planned.** The [turbine model](../engineering/turbine_model.md) has its own document.
+This document describes the intended design of the complete project. **The project setup, the turbine model and the pitch actuator exist today. Every other component is planned.** The [turbine model](../engineering/turbine_model.md) and the [pitch actuator](../engineering/pitch_actuator_model.md) have their own documents.
 
 ## 1. The feedback loop
 
@@ -42,7 +42,7 @@ The loop is what makes this a control problem. A controller output is not an ans
 | Error calculation | Calculates measured speed minus rated speed, and how quickly that error is changing | `src/controllers` |
 | Fuzzy controller | Turns the error and its trend into a pitch-rate command using readable rules | `src/fis`, `src/controllers` |
 | PID controller | Conventional baseline that solves the same task | `src/controllers` |
-| Pitch actuator | Moves the blades towards the command within angle and rate limits, with a lag | `src/actuator` |
+| Pitch actuator (exists) | Moves the blades towards the command within angle and rate limits, with a lag | `src/actuator` |
 | Evaluation | Calculates metrics from recorded signals. It is outside the loop and never affects it | `src/evaluation` |
 
 The sign convention is that a **positive error means the rotor is too fast**. A larger pitch angle captures less energy, so a positive error should normally lead to a positive pitch rate.
@@ -51,7 +51,7 @@ The sign convention is that a **positive error means the rotor is too fast**. A 
 
 Both controllers will receive the same measurements and send the same kind of command to the same actuator. The simulation can then swap one for the other without any other change, which is what makes the comparison fair.
 
-The fuzzy controller produces a pitch *rate*, while the planned actuator model follows a pitch *angle*. The rate therefore has to be integrated into an angle, with protection against accumulating a command that the actuator cannot follow. The proposed place for this is the fuzzy controller's wrapper in `src/controllers`; see P-01 in the [assumptions](../engineering/assumptions.md).
+Both controllers send a requested pitch *rate* in deg/s. The pitch actuator limits it, applies the response lag and integrates it into the actual pitch *angle*. Because the actuator keeps the angle and stops at the limits, no controller has to store an angle command that could run away. See P-01 in the [assumptions](../engineering/assumptions.md).
 
 ## 3. Module dependencies
 
@@ -62,6 +62,7 @@ experiments -> simulation -> turbine, actuator, controllers -> fis
 experiments -> evaluation
 
 experiments/turbine_verification -> turbine
+experiments/actuator_verification -> actuator
 ```
 
 - The turbine and actuator do not know which controller is running.
