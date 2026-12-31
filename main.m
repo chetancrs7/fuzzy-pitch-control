@@ -1,0 +1,50 @@
+function main()
+%MAIN Main entry point of the project.
+%   MAIN initialises the project, then reports its stage, the available
+%   MathWorks products and whether the foundation is ready.
+%
+%   No turbine or controller code exists yet. Later milestones will start
+%   their simulations from here.
+
+clc
+
+% Another startup.m may exist on the user's path. MATLAB looks in the current
+% folder before the path, so switching to the project folder guarantees that
+% the right file runs. The original folder is restored when main finishes.
+originalFolder = cd(fileparts(mfilename('fullpath')));
+restoreFolder = onCleanup(@() cd(originalFolder));
+
+projectInfo = startup();
+products = projectInfo.environment.products;
+
+fprintf("\nProject: %s\n", projectInfo.config.projectName);
+fprintf("Stage:   %s\n", projectInfo.config.currentStage);
+
+fprintf("\nEnvironment\n");
+fprintf("  %-24s %-8s %-9s %s\n", "Product", "Version", "Needed", "Status");
+fprintf("  %-24s %-8s %-9s %s\n", ...
+    "MATLAB", projectInfo.environment.matlabRelease, "Required", "Available");
+for row = 1:height(products)
+    if products.IsRequired(row)
+        need = "Required";
+    else
+        need = "Optional";
+    end
+    fprintf("  %-24s %-8s %-9s %s\n", ...
+        products.Name(row), products.Version(row), need, products.Status(row));
+end
+
+if ~isempty(projectInfo.missingFolders)
+    fprintf("\nProject foundation: NOT READY\n");
+    fprintf("Missing source folders: %s\n", join(projectInfo.missingFolders, ", "));
+    return
+end
+
+fprintf("\nProject foundation: READY\n");
+blockingProducts = products.Name(products.IsRequired & ~products.IsAvailable);
+if ~isempty(blockingProducts)
+    fprintf("Install before the milestones that need it: %s\n", ...
+        join(blockingProducts, ", "));
+end
+fprintf("No turbine or controller functionality has been implemented yet.\n\n");
+end

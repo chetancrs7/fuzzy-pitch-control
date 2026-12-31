@@ -1,0 +1,91 @@
+# Project requirements
+
+This document defines what the finished project must do and how well it must do it. It also separates what exists today from what is only planned.
+
+**Current stage:** Milestone 01, project foundation. No turbine, actuator, controller or simulation code exists yet.
+
+## 1. The problem in plain terms
+
+A wind turbine turns wind into rotation, and rotation into electricity. Above a certain wind speed, called the *rated* wind speed, the wind carries more energy than the machine is built to handle. The turbine then has to discard some of that energy to keep its rotor speed and electrical power near their rated values.
+
+It does this by *pitching* the blades, which means rotating each blade about its own long axis so that it catches less wind. The project builds a controller that decides how fast to pitch the blades, and compares it fairly with a conventional controller.
+
+### Terms used in the documents
+
+| Term | Meaning |
+|---|---|
+| Rated value | The value that the turbine is designed to hold in strong wind |
+| Above-rated region | Wind speeds at which the turbine must limit the energy it captures |
+| Torque | Turning force. Wind torque speeds the rotor up, and generator torque slows it down |
+| Pitch angle, pitch rate | The blade's rotation about its own axis, and how fast that angle changes |
+| Actuator | The physical mechanism that moves the blades. It has limits and reacts with a lag |
+| Plant | Control engineering's word for the system being controlled, here the turbine |
+| Closed loop | The controller's output changes the turbine, which changes the controller's next input |
+| Fuzzy inference system (FIS) | A set of readable IF-THEN rules evaluated with degrees of truth instead of true or false |
+| PID controller | A standard controller that reacts to the present error, its accumulated sum and its rate of change |
+| Anti-windup | Logic that stops the accumulated error from growing while the actuator is at a limit |
+| Reduced-order model | A simplified model that keeps only the behaviour that matters for the question being studied |
+
+## 2. What exists now
+
+| ID | Capability | Where |
+|---|---|---|
+| F-01 | Initialise a MATLAB session from any clone location | `startup.m` |
+| F-02 | Report the project stage and readiness | `main.m` |
+| F-03 | Detect missing MathWorks products | `src/utilities/checkEnvironment.m` |
+| F-04 | Keep project settings in one place | `config/projectConfig.m` |
+| F-05 | Test the project setup automatically | `tests/unit/ProjectFoundationTest.m` |
+
+## 3. Functional requirements
+
+Functional requirements describe what the system must do. **All of them are planned, and none is implemented.**
+
+| ID | The system must | Planned location | Done when |
+|---|---|---|---|
+| FR-01 | Model a variable-speed wind turbine based on the NREL 5-MW reference turbine | `src/turbine` | Steady-state results agree with published reference values within a documented tolerance |
+| FR-02 | Simulate above-rated wind conditions | `src/simulation` | A closed-loop run covers the chosen above-rated wind range |
+| FR-03 | Calculate aerodynamic power and torque | `src/turbine` | Unit tests confirm the calculations against independently known values |
+| FR-04 | Model rotor speed dynamics | `src/turbine` | The rotor accelerates, slows down and holds speed correctly for known torque balances |
+| FR-05 | Calculate generated electrical power | `src/turbine` | Drivetrain and generator assumptions are documented and tested |
+| FR-06 | Model blade pitch behaviour, including angle limits, rate limits and response lag | `src/actuator` | Tests show that the blade angle and rate never exceed their limits |
+| FR-07 | Control pitch with a Type-1 Mamdani fuzzy inference system | `src/fis`, `src/controllers` | Every rule is tested and the controller closes the loop |
+| FR-08 | Provide a PID baseline with anti-windup | `src/controllers` | It closes the loop on the same plant and actuator as the fuzzy controller |
+| FR-09 | Support steady, step, ramp and turbulent wind profiles | `src/simulation` | Each profile is configurable and repeatable |
+| FR-10 | Support measurement noise, bias, delay and disturbances | `src/simulation` | Each effect can be switched on independently and repeated exactly |
+| FR-11 | Calculate performance metrics | `src/evaluation` | Each metric is tested on a signal with a known answer |
+| FR-12 | Compare the controllers under identical conditions | `src/evaluation`, `experiments` | Both controllers receive the same wind, noise, plant and actuator |
+| FR-13 | Provide a Simulink version of the closed loop | `models` | It agrees with the MATLAB simulation within a documented tolerance |
+
+### Planned performance metrics
+
+- **Speed regulation:** root-mean-square error (RMSE), integrated absolute error, maximum overshoot and settling time.
+- **Power regulation:** RMSE from rated power, and fluctuation in turbulent wind.
+- **Pitch use:** total blade movement, and average and maximum pitch rate.
+- **Limits:** time spent at an actuator limit, and how often a controller asks for more than the actuator can deliver. The simulated actuator enforces its limits, so counting violations of the actual blade angle would always give zero.
+- **Cost:** controller execution time per simulation step.
+
+The project must report measured results even where the PID baseline performs better.
+
+## 4. Non-functional requirements
+
+Non-functional requirements describe the qualities the project must have.
+
+| ID | Quality | What it means here | Status |
+|---|---|---|---|
+| NFR-01 | Modular architecture | Each module has one responsibility and its own folder | Structure in place, modules planned |
+| NFR-02 | Reproducible experiments | The same configuration and random seed give the same result | Planned, with conventions defined |
+| NFR-03 | Configurable parameters | Values are changed in `config`, not inside algorithms | Pattern in place, physical parameters planned |
+| NFR-04 | Testability | Calculations are functions with explicit inputs and outputs | Applied to setup code, planned for the rest |
+| NFR-05 | Numerical consistency | One unit system, documented time steps, and matching MATLAB and Simulink results | Planned, with conventions defined |
+| NFR-06 | Clear documentation | Assumptions and decisions are written down with their reasons | In place for this stage |
+| NFR-07 | Maintainable MATLAB code | Code follows the [development guidelines](development_guidelines.md) | Applied to existing code |
+| NFR-08 | Separation of concerns | Physical modelling, control logic and evaluation do not depend on each other's internals | Defined in the [architecture](../architecture/system_architecture.md), planned in code |
+
+## 5. Out of scope
+
+- Below-rated operation, start-up and shutdown of the turbine.
+- Full aeroelastic simulation, meaning bending blades and towers.
+- Type-2 fuzzy logic, neural networks and optimisation algorithms.
+- Control of a real turbine. This is a simulation study.
+
+OpenFAST integration is an optional extension after the main project is complete.

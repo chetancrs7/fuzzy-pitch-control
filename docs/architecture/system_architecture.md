@@ -1,0 +1,130 @@
+# System architecture
+
+This document describes the intended design of the complete project. **Only the project setup exists today. Every component in sections 1 to 4 is planned.**
+
+## 1. The feedback loop
+
+```
+Wind Input
+    |
+    v
+Turbine Aerodynamic Model <-----------+
+    |  aerodynamic torque             |
+    v                                 |
+Rotor Dynamics                        |
+    |  rotor speed                    |
+    v                                 |
+Rotor Speed Measurement               |
+    |  measured speed                 |
+    v                                 |
+Error Calculation                     |
+    |  speed error and its trend      |
+    v                                 |
+Fuzzy Controller / PID Controller     |
+    |  pitch command                  |
+    v                                 |
+Pitch Actuator                        |
+    |                                 |
+    v                                 |
+Blade Pitch Angle --------------------+
+```
+
+The loop is what makes this a control problem. A controller output is not an answer to be checked on its own: it moves the blades, which changes the torque, which changes the rotor speed that the controller sees next. A controller that looks sensible in isolation can still make the loop oscillate.
+
+## 2. Component responsibilities
+
+| Component | Responsibility | Planned location |
+|---|---|---|
+| Wind input | Supplies wind speed over time. The controller cannot influence it, so it is called a *disturbance* | `src/simulation` |
+| Turbine aerodynamic model | Converts wind speed, rotor speed and pitch angle into aerodynamic power and torque | `src/turbine` |
+| Rotor dynamics | Calculates how rotor speed changes when aerodynamic and generator torque are not balanced. Also provides electrical power | `src/turbine` |
+| Rotor speed measurement | Turns the true speed into what a sensor would report, with optional noise, bias and delay | `src/simulation` |
+| Error calculation | Calculates measured speed minus rated speed, and how quickly that error is changing | `src/controllers` |
+| Fuzzy controller | Turns the error and its trend into a pitch-rate command using readable rules | `src/fis`, `src/controllers` |
+| PID controller | Conventional baseline that solves the same task | `src/controllers` |
+| Pitch actuator | Moves the blades towards the command within angle and rate limits, with a lag | `src/actuator` |
+| Evaluation | Calculates metrics from recorded signals. It is outside the loop and never affects it | `src/evaluation` |
+
+The sign convention is that a **positive error means the rotor is too fast**. A larger pitch angle captures less energy, so a positive error should normally lead to a positive pitch rate.
+
+### One interface for both controllers
+
+Both controllers will receive the same measurements and send the same kind of command to the same actuator. The simulation can then swap one for the other without any other change, which is what makes the comparison fair.
+
+The fuzzy controller produces a pitch *rate*, while the planned actuator model follows a pitch *angle*. The rate therefore has to be integrated into an angle, with protection against accumulating a command that the actuator cannot follow. The proposed place for this is the fuzzy controller's wrapper in `src/controllers`; see P-01 in the [assumptions](../engineering/assumptions.md).
+
+## 3. Module dependencies
+
+```
+config ------> supplies parameters to every module
+
+experiments -> simulation -> turbine, actuator, controllers -> fis
+experiments -> evaluation
+```
+
+- The turbine and actuator do not know which controller is running.
+- Controllers see only measurements, never the turbine's internal state.
+- Evaluation sees only recorded signals, so both controllers are scored by the same code.
+- `src/utilities` holds small helpers that any module may use. It depends on none of them.
+
+## 4. How MATLAB and Simulink will coexist
+
+| | MATLAB code | Simulink model |
+|---|---|---|
+| Purpose | Reference implementation, tests and batch experiments | Visual system model and block-level inspection |
+| Location | `src` | `models` |
+| Parameters | Functions in `config` | The same functions in `config` |
+| Fuzzy controller | FIS object created in `src/fis` | The same FIS object |
+| Equations | Implemented here | Call the functions in `src`, for example from MATLAB Function blocks |
+
+The main risk of having two versions is that they slowly drift apart. Three rules prevent that:
+
+1. **Shared parameters.** Models load values from `config` and never contain typed-in numbers.
+2. **Shared equations.** Models call the MATLAB functions wherever Simulink allows it.
+3. **An agreement test.** A test in `tests/integration` will run the same scenario in both and fail when the results differ by more than a documented tolerance.
+
+Simulink models are saved in the format of the release that created them, and older releases may be unable to open them. The project should therefore use one MATLAB release for all models.
+
+## 5. Key decisions
+
+### Initialise through `startup.m`
+
+- **What it does:** finds the project folder from its own location, adds the source folders to the path and checks for missing products.
+- **Why it is necessary:** MATLAB can call a function only when its folder is on the path. It has no import statement like Python or Java.
+- **Later use:** every experiment and test starts from the same initialised session. A new module needs only one new line in `projectConfig.m`.
+- **Alternative:** hardcoded paths would break on any other computer. Calling `savepath` would permanently change MATLAB for unrelated projects.
+
+### Use functions instead of scripts for `startup.m` and `main.m`
+
+- **What it does:** keeps their variables in a private workspace, and lets `startup` return information.
+- **Why it is necessary:** a script writes its variables into the user's workspace and may overwrite existing ones.
+- **Later use:** tests can call `startup` and check what it returns.
+- **Alternative:** scripts would work, but leftover variables can hide bugs by making broken code appear to run.
+
+### Keep configuration separate from code
+
+- **What it does:** `config` holds values, and `src` holds behaviour.
+- **Why it is necessary:** a parameter used in several places must have a single source.
+- **Later use:** sensitivity experiments can change one value and pass it through the whole simulation.
+- **Alternative:** with numbers scattered through the code, the two controllers could end up running with different turbine parameters, which would invalidate the comparison.
+
+### Check products by installation, not by licence
+
+- **What it does:** a product counts as available only when it is installed, its key function is found and a licence is listed.
+- **Why it is necessary:** MATLAB's licence test can return true for a toolbox that is not installed. This happened during development.
+- **Later use:** a missing toolbox is reported at startup, not halfway through an experiment.
+- **Alternative:** relying on the licence test alone would report missing toolboxes as available.
+
+### Keep experiments and tests off the path
+
+- **What it does:** `startup` adds only `config`, `models` and the modules in `src`.
+- **Why it is necessary:** MATLAB functions on the path share one global namespace, and the first match wins. Experiments are likely to reuse file names such as `runExperiment.m`.
+- **Later use:** experiments are run by their file path, so there is no doubt about which one is running.
+- **Alternative:** adding everything could silently run the wrong experiment.
+
+### Use plain folders instead of MATLAB namespaces
+
+- **What it does:** modules are ordinary folders such as `src/turbine`, not namespace folders such as `+turbine`.
+- **Why it was chosen:** it follows the project specification and keeps function calls short.
+- **Cost:** function names must be unique across the project and must not hide MATLAB functions. A unit test checks for conflicts with MathWorks functions.
+- **Alternative:** namespaces remove that risk, but every call becomes longer. They are worth reconsidering only if name conflicts become a real problem.
