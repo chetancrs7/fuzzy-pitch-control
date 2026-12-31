@@ -65,7 +65,8 @@ derivative = @(time, rotorSpeed) calculateDerivative( ...
 [time, rotorSpeed, exitTime] = ode45(derivative, outputTime, ...
     options.InitialRotorSpeed, solverOptions);
 
-results = collectResults(turbine, windSpeed, pitchAngle, time, rotorSpeed);
+results = collectTurbineSignals(turbine, time, windSpeed.valueAt(time), ...
+    pitchAngle.valueAt(time), rotorSpeed);
 results.isComplete = isempty(exitTime);
 if ~results.isComplete
     warning("fuzzyPitch:simulateTurbine:leftTable", ...
@@ -118,30 +119,4 @@ distance = [tipSpeedRatio - turbine.rotorPerformance.minTipSpeedRatio; ...
     turbine.rotorPerformance.maxTipSpeedRatio - tipSpeedRatio];
 isTerminal = [1; 1];
 direction = [-1; -1];
-end
-
-function results = collectResults(turbine, windSpeed, pitchAngle, time, rotorSpeed)
-%COLLECTRESULTS Calculate every signal from the simulated rotor speed.
-results.time = time;
-results.windSpeed = windSpeed.valueAt(time);
-results.pitchAngle = pitchAngle.valueAt(time);
-results.rotorSpeed = rotorSpeed;
-results.rotorSpeedRpm = rotorSpeed * 60 / (2 * pi);
-
-aerodynamics = calculateAerodynamics(turbine, results.windSpeed, rotorSpeed, results.pitchAngle);
-results.tipSpeedRatio = aerodynamics.tipSpeedRatio;
-results.powerCoefficient = aerodynamics.powerCoefficient;
-results.aerodynamicPower = aerodynamics.power;
-results.aerodynamicTorque = aerodynamics.torque;
-results.generatorTorque = repmat(turbine.generatorTorque, size(time));
-results.electricalPower = turbine.generatorEfficiency * results.generatorTorque .* rotorSpeed;
-results.angularAcceleration = calculateRotorAcceleration(turbine, ...
-    results.aerodynamicTorque, results.generatorTorque, rotorSpeed);
-
-for name = string(fieldnames(results)).'
-    if ~all(isfinite(results.(name)))
-        error("fuzzyPitch:simulateTurbine:nonFiniteResult", ...
-            "The simulated signal %s contains NaN or Inf.", name);
-    end
-end
 end
