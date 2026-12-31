@@ -1,6 +1,6 @@
 # System architecture
 
-This document describes the intended design of the complete project. **Only the project setup exists today. Every component in sections 1 to 4 is planned.**
+This document describes the intended design of the complete project. **The project setup and the turbine model exist today. Every other component is planned.** The [turbine model](../engineering/turbine_model.md) has its own document.
 
 ## 1. The feedback loop
 
@@ -33,11 +33,11 @@ The loop is what makes this a control problem. A controller output is not an ans
 
 ## 2. Component responsibilities
 
-| Component | Responsibility | Planned location |
+| Component | Responsibility | Location |
 |---|---|---|
 | Wind input | Supplies wind speed over time. The controller cannot influence it, so it is called a *disturbance* | `src/simulation` |
-| Turbine aerodynamic model | Converts wind speed, rotor speed and pitch angle into aerodynamic power and torque | `src/turbine` |
-| Rotor dynamics | Calculates how rotor speed changes when aerodynamic and generator torque are not balanced. Also provides electrical power | `src/turbine` |
+| Turbine aerodynamic model (exists) | Converts wind speed, rotor speed and pitch angle into aerodynamic power and torque | `src/turbine` |
+| Rotor dynamics (exists) | Calculates how rotor speed changes when aerodynamic and generator torque are not balanced. Also provides electrical power | `src/turbine` |
 | Rotor speed measurement | Turns the true speed into what a sensor would report, with optional noise, bias and delay | `src/simulation` |
 | Error calculation | Calculates measured speed minus rated speed, and how quickly that error is changing | `src/controllers` |
 | Fuzzy controller | Turns the error and its trend into a pitch-rate command using readable rules | `src/fis`, `src/controllers` |
@@ -60,6 +60,8 @@ config ------> supplies parameters to every module
 
 experiments -> simulation -> turbine, actuator, controllers -> fis
 experiments -> evaluation
+
+experiments/turbine_verification -> turbine
 ```
 
 - The turbine and actuator do not know which controller is running.
