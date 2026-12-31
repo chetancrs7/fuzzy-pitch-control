@@ -1,6 +1,6 @@
 classdef PitchFISTest < matlab.unittest.TestCase
     %PITCHFISTEST Check the structure and membership functions of the system.
-    %   There are no rules yet, so no test asks the system for a decision.
+    %   FuzzyRuleBaseTest checks the rules and the decisions.
     %   The tests are skipped where Fuzzy Logic Toolbox is not installed.
 
     properties
@@ -51,10 +51,6 @@ classdef PitchFISTest < matlab.unittest.TestCase
             testCase.verifyEqual(testCase.System.ImplicationMethod, "min");
             testCase.verifyEqual(testCase.System.AggregationMethod, "max");
             testCase.verifyEqual(testCase.System.DefuzzificationMethod, "centroid");
-        end
-
-        function systemHasNoRules(testCase)
-            testCase.verifyEmpty(testCase.System.Rules);
         end
 
         function variableHasTheExpectedFunctions(testCase, variable)
