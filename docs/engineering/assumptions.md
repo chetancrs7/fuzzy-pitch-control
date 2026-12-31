@@ -38,6 +38,9 @@ Each entry has one of these labels:
 | A-15 | A first-order lag with limits represents the pitch actuator | To verify | The form is supported by a step response measured on a 400 kW turbine. The time constant of 0.3 s is taken from other turbines, so test the closed loop with values between 0.2 and 0.45 s. See [pitch actuator model](pitch_actuator_model.md) |
 | A-16 | The chosen simulation time step does not affect the conclusions | **Verified** for the turbine model | Steps ten times smaller change the rotor speed by less than 0.001 rpm. To be repeated for the closed loop |
 | A-17 | The drivetrain has no speed-dependent losses | To verify | Follows the report, which specifies a gearbox without friction. Test the sensitivity to small losses |
+| A-18 | More blade pitch lowers the power above rated wind speed | **Verified** near the steady pitch angle | Checked with the turbine model from 12 to 25 m/s. The direction reverses only when the blades are at least 7.4° below the angle that balances the wind. See [fuzzy system design](../controller_design/fuzzy_system_design.md) |
+| A-19 | The fuzzy scaling constants of 10 % of rated speed, 0.05 rad/s² and 8°/s suit this turbine | To verify | First estimates from the behaviour of the turbine model. Test them in the closed loop, above all the output scale in strong wind. See [scaling](../controller_design/scaling_and_normalization.md) |
+| A-20 | Evenly spaced, symmetric membership functions describe the task well enough | To verify | Chosen for clarity, not optimised. See [membership functions](../controller_design/membership_functions.md) |
 
 ## 3. Proposed defaults
 
@@ -56,6 +59,8 @@ These fill gaps in the project specification.
 The turbine model uses sourced values only. [Turbine parameters](turbine_parameters.md) lists each one with its unit, source and label.
 
 The pitch actuator adds one assumed value, its time constant. The [pitch actuator model](pitch_actuator_model.md) explains the choice.
+
+The fuzzy system adds no physical parameters. Its scaling constants and membership functions are design values.
 
 ## 5. Keeping this document current
 
