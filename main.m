@@ -3,7 +3,7 @@ function main()
 %   MAIN initialises the project, then reports its stage, the available
 %   MathWorks products and whether the foundation is ready.
 %
-%   The turbine, the pitch actuator and the fuzzy system design have their own
+%   The turbine, the pitch actuator and the fuzzy system have their own
 %   experiments. Later milestones will start the closed-loop simulation from
 %   here.
 
@@ -47,9 +47,10 @@ if ~isempty(blockingProducts)
     fprintf("Install to use the parts that need it: %s\n", ...
         join(blockingProducts, ", "));
 end
-fprintf("The turbine and pitch actuator models are available. The fuzzy system has no\n");
-fprintf("rules yet, so there is no working controller. Run the experiments with:\n");
+fprintf("The turbine model, the pitch actuator and the fuzzy system are available. They\n");
+fprintf("are not connected to a closed loop yet. Run their experiments with:\n");
 fprintf("  run(""experiments/turbine_verification/runAllTurbineExperiments.m"")\n");
 fprintf("  run(""experiments/actuator_verification/runAllActuatorExperiments.m"")\n");
-fprintf("  run(""experiments/fuzzy_system_design/runAllFuzzyDesignExperiments.m"")\n\n");
+fprintf("  run(""experiments/fuzzy_system_design/runAllFuzzyDesignExperiments.m"")\n");
+fprintf("  run(""experiments/fuzzy_rule_base/runAllRuleBaseExperiments.m"")\n\n");
 end

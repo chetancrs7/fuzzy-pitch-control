@@ -2,7 +2,7 @@
 
 This document defines what the finished project must do and how well it must do it. It also separates what exists today from what is only planned.
 
-**Current stage:** Milestone 04, fuzzy inference system design. The turbine model, the actuator model and the structure of the fuzzy system exist. The fuzzy rules, the PID controller and the closed-loop simulation do not.
+**Current stage:** Milestone 05, fuzzy rule base. The turbine model, the actuator model and the fuzzy system with its rules exist. The PID controller and the closed-loop simulation do not.
 
 ## 1. The problem in plain terms
 
@@ -40,8 +40,9 @@ It does this by *pitching* the blades, which means rotating each blade about its
 | F-08 | Check the model against the NREL report | `tests/validation`, `experiments/turbine_verification` |
 | F-09 | Move the blades within angle and rate limits, with a response lag | `src/actuator/updatePitchActuator.m` |
 | F-10 | Simulate the pitch actuator alone for a sequence of requests | `src/actuator/simulatePitchActuator.m`, `experiments/actuator_verification` |
-| F-11 | Build the fuzzy system with its variables and membership functions, but without rules | `config/fuzzyConfig.m`, `src/fis/createPitchFIS.m` |
+| F-11 | Build the fuzzy system with its variables, membership functions and nine rules | `config/fuzzyConfig.m`, `src/fis/createPitchFIS.m`, `src/fis/addPitchRules.m` |
 | F-12 | Convert physical values to normalised fuzzy inputs, and the output to a pitch rate | `src/fis/normalizeFuzzyInputs.m`, `src/fis/scalePitchRateOutput.m` |
+| F-13 | Show how the fuzzy system reacts to every combination of inputs | `experiments/fuzzy_rule_base` |
 
 ## 3. Functional requirements
 
@@ -55,7 +56,7 @@ Functional requirements describe what the system must do. The turbine and pitch 
 | FR-04 | Model rotor speed dynamics | `src/turbine` | The rotor accelerates, slows down and holds speed correctly for known torque balances | **Done** |
 | FR-05 | Calculate generated electrical power | `src/turbine` | Drivetrain and generator assumptions are documented and tested | **Done** |
 | FR-06 | Model blade pitch behaviour, including angle limits, rate limits and response lag | `src/actuator` | Tests show that the blade angle and rate never exceed their limits | **Done** |
-| FR-07 | Control pitch with a Type-1 Mamdani fuzzy inference system | `src/fis`, `src/controllers` | Every rule is tested and the controller closes the loop | In progress: structure done, no rules |
+| FR-07 | Control pitch with a Type-1 Mamdani fuzzy inference system | `src/fis`, `src/controllers` | Every rule is tested and the controller closes the loop | In progress: every rule is tested, no closed loop |
 | FR-08 | Provide a PID baseline with anti-windup | `src/controllers` | It closes the loop on the same plant and actuator as the fuzzy controller | Planned |
 | FR-09 | Support steady, step, ramp and turbulent wind profiles | `src/simulation` | Each profile is configurable and repeatable | Planned |
 | FR-10 | Support measurement noise, bias, delay and disturbances | `src/simulation` | Each effect can be switched on independently and repeated exactly | Planned |

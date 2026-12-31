@@ -2,7 +2,7 @@
 
 A MATLAB and Simulink project to design a fuzzy logic controller for wind turbine blade pitch, and to compare it fairly with a conventional PID controller.
 
-> **Status: turbine model, pitch actuator model and fuzzy system structure complete.** The fuzzy system has its inputs, output, membership functions and scaling, but **no rules yet**, so it cannot make decisions. The PID controller and the closed-loop simulation have **not** been implemented. Nothing regulates the turbine yet, and there are no controller results.
+> **Status: turbine model, pitch actuator model and fuzzy system with nine rules complete.** Each part is tested by itself. The closed-loop simulation and the PID controller have **not** been implemented, so nothing regulates the turbine yet and there are no results about control quality.
 
 ## Overview
 
@@ -63,7 +63,7 @@ fuzzy-pitch-control/
 │   ├── simulation/    Closed loop, wind profiles and sensor effects
 │   ├── evaluation/    Performance metrics and comparison
 │   └── utilities/     Shared helpers
-├── experiments/       Turbine, actuator and fuzzy design checks, later the controller experiments
+├── experiments/       Turbine, actuator and fuzzy system checks, later the controller experiments
 ├── tests/             Unit, integration and validation tests
 ├── results/           Generated output, not stored in Git
 ├── reports/           Technical report, experiment reports and presentation
@@ -148,26 +148,41 @@ plot(results.time, [results.requestedPitchRateDeg, results.pitchRateDeg])
 
 The blades turn by at most 8°/s, stay between 0° and 90°, and follow a request with a lag of 0.3 s. The limits come from the NREL report. The lag is an assumption based on other turbines, as the [pitch actuator document](docs/engineering/pitch_actuator_model.md) explains.
 
-## Fuzzy system design
+## Fuzzy system
 
-Draw the membership functions and show the reasons for the scaling:
+The two inputs are the rotor speed error and its rate of change. The output is a pitch-rate command.
+
+| | Falling | Stable | Rising |
+|---|---|---|---|
+| **Too slow** | Decrease | Decrease | Hold |
+| **Rated speed** | Hold | Hold | Increase |
+| **Too fast** | Increase | Increase Fast | Increase Fast |
+
+Evaluate all rules and draw the control surface:
+
+```matlab
+run("experiments/fuzzy_rule_base/runAllRuleBaseExperiments.m")
+```
+
+Show the reasons for the scaling and the membership functions:
 
 ```matlab
 run("experiments/fuzzy_system_design/runAllFuzzyDesignExperiments.m")
 ```
 
-Or build the system yourself:
+Or ask the system yourself:
 
 ```matlab
 startup
-fis = createPitchFIS();
-disp(fis)                       % 2 inputs, 1 output, 0 rules
-plotmf(fis, "input", 1)
+config = fuzzyConfig();
+fis = createPitchFIS(config);                       % 2 inputs, 1 output, 9 rules
+command = evalfis(fis, [0.5 0]);                    % too fast, at a constant speed
+pitchRateDeg = scalePitchRateOutput(config, command)   % 4.7 deg/s
 ```
 
-![Speed error membership functions](docs/controller_design/figures/speed_error_membership_functions.png)
+![Fuzzy control surface](docs/controller_design/figures/fuzzy_control_surface.png)
 
-The two inputs are the rotor speed error and its rate of change. The output is a pitch-rate command. The [fuzzy system design](docs/controller_design/fuzzy_system_design.md) explains the concepts and decisions. All design values are first estimates and have not been tested in a closed loop.
+The [fuzzy system design](docs/controller_design/fuzzy_system_design.md) explains the concepts, and the [rule base](docs/controller_design/fuzzy_rule_base.md) gives the reason for each rule. The rules are a first hypothesis. The [control surface analysis](docs/controller_design/fuzzy_control_surface_analysis.md) describes their known weaknesses, which the closed loop has to confirm or rule out.
 
 ## Development status
 
@@ -178,20 +193,19 @@ The two inputs are the rotor speed error and its rate of change. The output is a
 | Reduced-order turbine model and its verification experiments | Done |
 | Pitch actuator model and its verification experiments | Done |
 | Fuzzy inference system: variables, membership functions and scaling | Done |
-| Fuzzy rule base | Not started |
+| Fuzzy rule base and control surface analysis | Done, not yet tested in a closed loop |
 | PID controller, closed-loop simulation, controller experiments and Simulink models | Not started |
 
 ## Future milestones
 
 This order is provisional:
 
-1. Fuzzy rule base
-2. Wind profiles, sensor effects and the closed-loop simulation
-3. PID baseline
-4. Performance metrics and controller comparison
-5. Experiments and robustness tests
-6. Simulink model and its agreement test
-7. Technical report and presentation
+1. Wind profiles, sensor effects and the closed-loop simulation
+2. PID baseline
+3. Performance metrics and controller comparison
+4. Experiments and robustness tests
+5. Simulink model and its agreement test
+6. Technical report and presentation
 
 OpenFAST integration is an optional extension after these.
 
@@ -203,6 +217,7 @@ OpenFAST integration is an optional extension after these.
 - [Turbine model](docs/engineering/turbine_model.md), [parameters](docs/engineering/turbine_parameters.md) and [limitations](docs/engineering/model_limitations.md)
 - [Pitch actuator model](docs/engineering/pitch_actuator_model.md)
 - [Fuzzy system design](docs/controller_design/fuzzy_system_design.md), [membership functions](docs/controller_design/membership_functions.md) and [scaling](docs/controller_design/scaling_and_normalization.md)
+- [Fuzzy rule base](docs/controller_design/fuzzy_rule_base.md), [inference process](docs/controller_design/fuzzy_inference_process.md) and [control surface analysis](docs/controller_design/fuzzy_control_surface_analysis.md)
 - [Turbine model validation](docs/validation/turbine_model_validation.md)
 - [Development guidelines](docs/engineering/development_guidelines.md)
 
