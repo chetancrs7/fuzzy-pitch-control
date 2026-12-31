@@ -2,7 +2,7 @@
 
 The control surface shows the output of the fuzzy system for every possible input. It is the complete behaviour of the controller in one picture.
 
-> **What this analysis can and cannot show.** It shows how the controller reacts to a given situation. It does not show what the turbine does next, so it proves neither stability nor performance. The weaknesses below are predictions to be checked in the closed loop.
+> **What this analysis can and cannot show.** It shows how the controller reacts to a given situation. It does not show what the turbine does next, so it proves neither stability nor performance. The weaknesses below are predictions that were written before the closed loop existed. [Fuzzy controller integration](fuzzy_controller_integration.md) checks them: numbers 1 and 2 were confirmed, and number 4 was not.
 
 All numbers come from the scripts in `experiments/fuzzy_rule_base`, run in MATLAB R2026b.
 
@@ -79,7 +79,9 @@ In gusty wind, the speed swings up and down around its target. The reactions do 
 
 *(Even swings with a period of 16 s, calculated without a simulation by `runReactionStrengthExperiment.m`)*
 
-Generator torque is constant, so power falls by the same percentage. This may be an acceptable safety margin, but it should be a decision and not a side effect. It answers the first part of P-05 in the [assumptions](../engineering/assumptions.md). The closed loop must confirm it.
+Generator torque is constant, so power falls by the same percentage. This may be an acceptable safety margin, but it should be a decision and not a side effect.
+
+**Closed loop:** confirmed. In wind that swings by ±1 m/s, the average speed is 0.31 % below rated speed.
 
 ### 2. A slowing rotor gets no early reaction
 
@@ -89,7 +91,9 @@ The trend input is there to act *before* an error grows. This works only when th
 - At rated speed and **falling**, they do nothing at all.
 - When the rotor is too slow, "Falling" and "Stable" give the same command where the words are fully true.
 
-The controller will therefore notice a slowdown late. Combined with the blades that are still closing when a gust ends (rule 7), the rotor will probably drop below rated speed after a gust. In the worst case, the speed keeps swinging. This is the most important point to check in the closed loop.
+The controller will therefore notice a slowdown late. Combined with the blades that are still closing when a gust ends (rule 7), the rotor will probably drop below rated speed after a gust. In the worst case, the speed keeps swinging.
+
+**Closed loop:** confirmed. After a wind step from 14 to 16 m/s, the speed drops 3.8 % below its reference. It does not keep swinging.
 
 ### 3. A growing trend can weaken the command
 
@@ -118,6 +122,8 @@ For a speed error that does not change:
 
 NREL's controller reacts more gently in strong wind, because each degree of pitch then has more effect. The fuzzy controller does not know the wind speed. At 25 m/s, it reacts up to nine times more strongly. A strong reaction together with the lag of the actuator is the classic recipe for oscillation.
 
+**Closed loop:** not confirmed. The speed settles at 25 m/s, and the deviations are larger near 12 m/s. The pitch effect in this model is weaker than in the NREL report, so the question stays open for a real turbine.
+
 ### 5. The blades will rarely rest
 
 The command is zero only on a thin line for most trends, and not in a wide zone. An error of 1 % (0.12 rpm) already moves the blades at 1.1°/s. Measurement noise will therefore move them all the time, which wears the mechanism.
@@ -128,12 +134,12 @@ From an error of 0.6, which is 6 % of rated speed, the command stays the same. A
 
 ## 5. Areas for future tuning
 
-Nothing was changed, because these points can only be judged in the closed loop. If they are confirmed, these are the options, starting with the simplest:
+Nothing has been changed so far. These are the options:
 
 | Problem | Option |
 |---|---|
 | Too strong in high wind | Reduce `pitchRateScaleDeg`, or let it fall with the pitch angle, as in NREL's controller |
-| Late reaction to a slowdown | Change rule 4 (Zero, Falling) from Hold to Decrease |
+| Late reaction to a slowdown | Change rule 4 (Zero, Falling) from Hold to Decrease. A first test in the closed loop nearly removes the undershoot |
 | Lean towards slow rotation | The same change, and DecreaseFast for rule 1 (Negative, Falling) |
 | Dip along the trend | Product for AND and implication, and sum for aggregation |
 | Blades never rest | Filter the speed (P-04), or give "Zero" a flat top |

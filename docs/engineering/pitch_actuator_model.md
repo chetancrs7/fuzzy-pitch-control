@@ -36,7 +36,7 @@ This is the convention of the [turbine model](turbine_model.md). A test sends ac
 
 ### Units
 
-Controllers will send **deg/s**, because rules such as "turn at 2°/s" are easy to read. The turbine model needs **radians**. `updatePitchActuator` converts the request once, when it arrives, and works in radians from there on. Its output can go directly to the turbine model, so no other code has to convert anything. The turbine model did not need any change.
+Controllers send **deg/s**, because rules such as "turn at 2°/s" are easy to read. The turbine model needs **radians**. `updatePitchActuator` converts the request once, when it arrives, and works in radians from there on. Its output can go directly to the turbine model, so no other code has to convert anything. The turbine model did not need any change.
 
 ## 3. Angle limits
 
@@ -119,7 +119,7 @@ $$\beta_{k+1} = \beta_k + \dot\beta_{perm}\,\Delta t + (\dot\beta_k - \dot\beta_
 
 The angle limits are applied afterwards. This costs no more than an Euler step, cannot become unstable, and gives the same result for any time step as long as the blades stay between the angle limits.
 
-`ode45`, which the turbine model uses, is not needed here. The closed-loop simulation will advance the actuator and the controller together, step by step.
+`ode45`, which the turbine model uses, is not needed here. The closed-loop simulation advances the actuator and the controller together, step by step.
 
 ## 7. Functions
 
@@ -227,11 +227,13 @@ Both controllers must return a **pitch rate in deg/s**.
 In both cases, the actuator does the integration and stops at the limits. The controller does not need its own copy of the pitch angle, which removes the most common cause of windup.
 
 ```matlab
-% One step of the future closed loop. The controller does not exist yet.
-requestedPitchRateDeg = controller(speedError, speedErrorTrend);
+% The main idea of one step in the closed loop
+[controllerState, requestedPitchRateDeg] = controller.update( ...
+    controllerState, rotorSpeed, referenceRotorSpeed, time);
 [state, status] = updatePitchActuator(actuator, state, requestedPitchRateDeg);
-aerodynamics = calculateAerodynamics(turbine, windSpeed, rotorSpeed, state.pitchAngle);
 ```
+
+The [closed-loop architecture](../architecture/closed_loop_architecture.md) explains the complete step.
 
 ## 11. Assumptions and limitations
 
@@ -244,9 +246,9 @@ aerodynamics = calculateAerodynamics(turbine, windSpeed, rotorSpeed, state.pitch
 - **No filters.** The speed measurement will be filtered once for both controllers (P-04 in the [assumptions](assumptions.md)). A second filter in the actuator would only add delay.
 - **Time steps longer than the time constant** can miss a short contact with an angle limit within one step. The angle still never exceeds the limit at the end of a step.
 
-## 12. How the model will map to Simulink
+## 12. How the model maps to Simulink
 
-**This has not been built or tested yet.** It is a plan for a later milestone:
+`models/buildClosedLoopModel.m` contains this version of the actuator:
 
 | MATLAB step | Simulink |
 |---|---|
@@ -262,4 +264,4 @@ Two common blocks need care:
 - A **Rate Limiter** block limits how quickly its input *changes*. It fits an angle signal. Here the signal is already a rate, so this block would limit the *acceleration*, which is a different model. A Saturation block is the right choice.
 - A **Transfer Fcn** block with 1/(τ<sub>β</sub>s + 1), followed by a limited **Integrator**, gives the same result between the limits. At an angle limit, however, the rate would not return to zero, so the blades would leave the limit late.
 
-A MATLAB Function block that calls `updatePitchActuator` would be the closest match. An agreement test must compare either version with the MATLAB results.
+`SimulinkAgreementTest` compares the pitch angle with the MATLAB results in the closed loop. The blades do not reach an angle limit in these scenarios, so the behaviour at the limits has not been compared yet.

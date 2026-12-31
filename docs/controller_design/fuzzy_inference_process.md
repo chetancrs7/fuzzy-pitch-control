@@ -83,7 +83,7 @@ Three effects move the output away from the centre of a word:
 
 `scalePitchRateOutput` multiplies by 8°/s: 0.3082 × 8 = **2.47°/s**. The blades should turn towards feather at this rate.
 
-The [pitch actuator](../engineering/pitch_actuator_model.md) receives this request, limits it if necessary, and follows it with a lag. In the planned simulation, the whole process starts again 12.5 ms later with a new measurement.
+The [pitch actuator](../engineering/pitch_actuator_model.md) receives this request, limits it if necessary, and follows it with a lag. In the closed-loop simulation, the whole process starts again 12.5 ms later with a new measurement.
 
 ## Two more examples
 

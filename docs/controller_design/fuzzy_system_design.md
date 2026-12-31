@@ -1,8 +1,8 @@
 # Fuzzy system design
 
-This document explains the fuzzy inference system that will control the blade pitch: what it is, how it is built and what is still missing.
+This document explains the fuzzy inference system that controls the blade pitch: what it is, how it is built and what is still missing.
 
-> **The system is complete, but it has not controlled a turbine yet.** It has its variables, membership functions, scaling and nine rules. There is no closed loop, so nothing here says how well the controller will work.
+> **The system is complete and controls the simulated turbine.** This document explains its design. [Fuzzy controller integration](fuzzy_controller_integration.md) shows how well it works in the closed loop, and where it does not.
 
 These documents contain the details:
 
@@ -43,7 +43,7 @@ A degree of membership is **not a probability**. "Positive to a degree of 0.41" 
 
 - **It can be explained.** Inputs, rules and output are all words, so an engineer can read and question each decision. That is a main goal of this project.
 - **Type-1 is the simplest form that does the job.** Type-2 adds many parameters. It should be considered only if experiments show that noise is a problem that Type-1 cannot handle.
-- **The cost is acceptable.** Mamdani systems need more calculation than Sugeno systems, because they work with shapes instead of numbers. The execution time will be measured once the controller runs.
+- **The cost is acceptable.** Mamdani systems need more calculation than Sugeno systems, because they work with shapes instead of numbers. One controller update takes about 0.2 ms, and the controller runs every 12.5 ms.
 
 ## 2. Architecture
 
@@ -162,48 +162,35 @@ Words and rules are different decisions. The membership functions define the *vo
 
 Without Fuzzy Logic Toolbox, MATLAB skips every test that needs the FIS and reports it as *incomplete*. The tests for configuration and scaling run without it.
 
-## 6. How the FIS will connect to Simulink
+## 6. How the FIS connects to Simulink
 
-**The closed-loop model has not been built.** This is the plan:
+`models/buildClosedLoopModel.m` creates a basic model of the closed loop. The [closed-loop architecture](../architecture/closed_loop_architecture.md) describes it and compares it with MATLAB. The fuzzy controller is built like this:
 
 | Step | Simulink |
 |---|---|
 | Speed error | Sum block: measured rotor speed − rated speed |
-| Error rate | The filtered measurement and its change, calculated as in the MATLAB version |
+| Error rate | Zero-Order Hold and Discrete Derivative blocks, which calculate the change since the last update as in the MATLAB version |
 | Normalisation | One Gain block per input with `1/config.scaling.maxSpeedError` and `1/config.scaling.maxSpeedErrorRate`, each followed by a Saturation block from -1 to 1 |
 | Join the inputs | Mux block. **The order matters:** speed error first, then error rate |
 | Fuzzy system | **Fuzzy Logic Controller** block |
 | Output scaling | Gain block with `config.scaling.pitchRateScaleDeg` |
-| Pitch actuator | The Simulink version of the actuator, or a MATLAB Function block that calls `updatePitchActuator`. It applies the limits and the lag |
+| Pitch actuator | Its own subsystem, which applies the limits and the lag |
 
-**Loading the FIS:** create the object in the MATLAB workspace before the simulation, and enter the variable name in the *FIS name* field of the block:
+**Loading the FIS:** the builder stores the object from `createPitchFIS` in the workspace of the model, and the *FIS name* field of the block contains the name of this variable. The model then uses exactly the same system as the MATLAB code, and there is no second copy in a `.fis` file that could become outdated. The block has one input port for the vector of both inputs and one output port.
 
-```matlab
-fis = createPitchFIS();         % then enter fis as the FIS name
-```
-
-The model then uses exactly the same system as the MATLAB code, and there is no second copy in a `.fis` file that could become outdated. The block has one input port for the vector of both inputs and one output port.
-
-**Signals to record:**
-
-- *Turbine:* wind speed, rotor speed, aerodynamic torque and electrical power
-- *Controller inputs:* speed error and error rate, both physical and normalised. This shows how often they are clipped
-- *Controller output:* the normalised command and the requested pitch rate
-- *Actuator:* actual pitch rate, pitch angle and both limit indicators
-
-These are the signals that the MATLAB simulation will record too, so that a test can compare both versions.
+The model returns the rotor speed, pitch-rate command, pitch angle and pitch rate. `SimulinkAgreementTest` compares the first three with the MATLAB simulation.
 
 ## 7. Assumptions and limitations
 
-- **No closed loop.** Whether these design values and rules lead to good control is unknown. The [control surface analysis](fuzzy_control_surface_analysis.md) lists the expected weaknesses.
+- **Weak reaction to a falling speed.** The rotor becomes too slow after a gust, as the [closed loop](fuzzy_controller_integration.md) shows.
 - **All values are first estimates.** None was optimised, and none is an NREL value.
 - **Symmetric words, lopsided rules.** Too fast and too slow are described in the same way, but the rules react more strongly to too fast, because it is more dangerous.
-- **One design for all wind speeds.** One degree of pitch has almost six times more effect at 25 m/s than at 12 m/s. The system does not know the wind speed, so it may react too weakly in one case or too strongly in the other.
+- **One design for all wind speeds.** One degree of pitch has almost six times more effect at 25 m/s than at 12 m/s. The system does not know the wind speed. In the closed loop, it settles from 12 to 25 m/s, with the largest deviations near 12 m/s.
 - **"Zero" has no flat part.** Even a tiny error is slightly "Positive" or "Negative". This keeps the reaction smooth, but noise will reach the output.
 - **No noise handling.** The trend input amplifies noise. The planned speed filter (P-04 in the [assumptions](../engineering/assumptions.md)) must come before it.
 
 ## 8. What remains
 
-1. Connect the fuzzy system with the turbine, the actuator and the wind in a closed loop.
-2. Check the weaknesses from the [control surface analysis](fuzzy_control_surface_analysis.md), above all the reaction in strong wind and after a gust.
-3. Tune the scaling or the rules only where the closed loop shows a problem.
+1. Test the controller with sensor noise and turbulent wind. The trend input needs a filter first.
+2. Compare it with a conventional controller under identical conditions.
+3. Decide whether to tune the rules. The first candidate is rule 4 (Zero, Falling), which causes the undershoot.
