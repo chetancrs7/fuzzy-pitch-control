@@ -100,7 +100,7 @@ end
 fprintf("MATLAB %s: some project products are unavailable.\n", environment.matlabRelease);
 for row = 1:height(missingProducts)
     if missingProducts.IsRequired(row)
-        importance = "required by later milestones";
+        importance = "required";
     else
         importance = "optional";
     end

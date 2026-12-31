@@ -3,8 +3,9 @@ function main()
 %   MAIN initialises the project, then reports its stage, the available
 %   MathWorks products and whether the foundation is ready.
 %
-%   The turbine and the pitch actuator have their own experiments. Later
-%   milestones will start the closed-loop simulation from here.
+%   The turbine, the pitch actuator and the fuzzy system design have their own
+%   experiments. Later milestones will start the closed-loop simulation from
+%   here.
 
 clc
 
@@ -43,11 +44,12 @@ end
 fprintf("\nProject foundation: READY\n");
 blockingProducts = products.Name(products.IsRequired & ~products.IsAvailable);
 if ~isempty(blockingProducts)
-    fprintf("Install before the milestones that need it: %s\n", ...
+    fprintf("Install to use the parts that need it: %s\n", ...
         join(blockingProducts, ", "));
 end
-fprintf("The turbine and pitch actuator models are available. There is no controller yet.\n");
-fprintf("Run their experiments with:\n");
+fprintf("The turbine and pitch actuator models are available. The fuzzy system has no\n");
+fprintf("rules yet, so there is no working controller. Run the experiments with:\n");
 fprintf("  run(""experiments/turbine_verification/runAllTurbineExperiments.m"")\n");
-fprintf("  run(""experiments/actuator_verification/runAllActuatorExperiments.m"")\n\n");
+fprintf("  run(""experiments/actuator_verification/runAllActuatorExperiments.m"")\n");
+fprintf("  run(""experiments/fuzzy_system_design/runAllFuzzyDesignExperiments.m"")\n\n");
 end
