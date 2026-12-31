@@ -2,7 +2,7 @@
 
 A MATLAB and Simulink project to design a fuzzy logic controller for wind turbine blade pitch, and to compare it fairly with a conventional PID controller.
 
-> **Status: foundation stage.** The repository structure, setup code and engineering documents exist. The turbine model, controllers and simulations have **not** been implemented, and there are no performance results yet.
+> **Status: turbine model complete.** The reduced-order turbine model runs, is tested and has been compared with the NREL report. The pitch actuator, controllers and closed-loop simulation have **not** been implemented, so nothing regulates the turbine yet and there are no controller results.
 
 ## Overview
 
@@ -53,7 +53,7 @@ fuzzy-pitch-control/
 ├── main.m             Main entry point
 ├── startup.m          Session setup: path, output folders, product check
 ├── config/            Project settings, and later all parameters
-├── data/              Reference data (raw) and generated data (processed)
+├── data/              NREL reference data (raw) and generated data (processed)
 ├── models/            Simulink models
 ├── src/
 │   ├── fis/           Fuzzy inference system
@@ -63,7 +63,7 @@ fuzzy-pitch-control/
 │   ├── simulation/    Closed loop, wind profiles and sensor effects
 │   ├── evaluation/    Performance metrics and comparison
 │   └── utilities/     Shared helpers
-├── experiments/       Steady state, wind disturbances, turbulence, noise, sensitivity
+├── experiments/       Turbine verification, and later the controller experiments
 ├── tests/             Unit, integration and validation tests
 ├── results/           Generated output, not stored in Git
 ├── reports/           Technical report, experiment reports and presentation
@@ -74,8 +74,8 @@ Folders without content yet hold only a `.gitkeep` file, because Git does not st
 
 ## Prerequisites
 
-- MATLAB. The current setup code has been run in R2025b and R2026b.
-- Simulink and Fuzzy Logic Toolbox, installed **in the same MATLAB release**, for later milestones. The foundation itself runs without them.
+- MATLAB. The current code has been run in R2025b and R2026b.
+- Simulink and Fuzzy Logic Toolbox, installed **in the same MATLAB release**, for later milestones. The turbine model needs neither.
 - Git.
 
 To see what a MATLAB installation contains, run:
@@ -106,27 +106,48 @@ which evalfis -all
 
 `main` should end with `Project foundation: READY` and list any missing products. To set up a session without the full report, run `startup`. Its path changes last only until MATLAB closes.
 
+## Turbine model
+
+Run every turbine experiment:
+
+```matlab
+run("experiments/turbine_verification/runAllTurbineExperiments.m")
+```
+
+Or simulate a wind step yourself:
+
+```matlab
+startup
+turbine = getTurbineParameters();
+wind = createInputProfile([0 20], [14 15], "previous");   % m/s, step after 20 s
+pitch = findSteadyPitchAngle(turbine, 14);                % rad, balances 14 m/s
+results = simulateTurbine(turbine, wind, pitch, 100);     % 100 s
+plot(results.time, results.rotorSpeedRpm)
+```
+
+The model reproduces NREL's published steady pitch angles within 0.45° from 12 to 25 m/s, without any tuning. The [validation document](docs/validation/turbine_model_validation.md) shows all results, and the [limitations](docs/engineering/model_limitations.md) explain what the model cannot show.
+
 ## Development status
 
 | Area | Status |
 |---|---|
 | Repository structure and setup code | Done |
 | Requirements, architecture, assumptions and guidelines | Done |
-| Turbine, actuator, controllers, experiments and Simulink models | Not started |
+| Reduced-order turbine model and its verification experiments | Done |
+| Pitch actuator, controllers, controller experiments and Simulink models | Not started |
 
 ## Future milestones
 
 This order is provisional:
 
-1. Turbine parameters and the reduced-order turbine model
-2. Pitch actuator
-3. Wind profiles, sensor effects and the closed-loop simulation
-4. PID baseline
-5. Fuzzy controller
-6. Performance metrics and controller comparison
-7. Experiments and robustness tests
-8. Simulink model and its agreement test
-9. Technical report and presentation
+1. Pitch actuator
+2. Wind profiles, sensor effects and the closed-loop simulation
+3. PID baseline
+4. Fuzzy controller
+5. Performance metrics and controller comparison
+6. Experiments and robustness tests
+7. Simulink model and its agreement test
+8. Technical report and presentation
 
 OpenFAST integration is an optional extension after these.
 
@@ -135,4 +156,10 @@ OpenFAST integration is an optional extension after these.
 - [Project requirements](docs/engineering/project_requirements.md)
 - [System architecture](docs/architecture/system_architecture.md)
 - [Engineering assumptions](docs/engineering/assumptions.md)
+- [Turbine model](docs/engineering/turbine_model.md), [parameters](docs/engineering/turbine_parameters.md) and [limitations](docs/engineering/model_limitations.md)
+- [Turbine model validation](docs/validation/turbine_model_validation.md)
 - [Development guidelines](docs/engineering/development_guidelines.md)
+
+## Data sources
+
+The turbine values come from the NREL report *Definition of a 5-MW Reference Wind Turbine for Offshore System Development* (NREL/TP-500-38060, 2009). The power coefficient table comes from the [ROSCO](https://github.com/NatLabRockies/ROSCO) project under the Apache License 2.0. See [the data folder](data/raw/nrel5mw/README.md).

@@ -129,12 +129,22 @@ Do not use `rng("shuffle")` in experiments. For a controller comparison, generat
 
 | Prefix | Use |
 |---|---|
-| `feature/` | New functionality |
+| `feat/` | New functionality |
 | `fix/` | Bug fixes |
 | `docs/` | Documentation only |
 | `chore/` | Structure, setup and maintenance |
 
-- Start commit messages with the same kind of prefix, for example `feat: add pitch actuator limits`. Use `feat` for features.
+- Split the work into small commits with one logical change each.
+- Write commit messages as `type: emoji short lowercase description`, for example:
+
+```
+feat: ✨ model the rotor speed dynamics
+fix: 🐛 correct the generator torque units
+test: ✅ check steady pitch angles against the report
+docs: 📝 describe the turbine model
+chore: 🔧 update the project stage
+```
+
 - Before merging, all tests pass, the documents match the code and the pull request has been reviewed.
 - Do not force-push shared branches, and do not discard someone else's uncommitted work.
 - Git cannot merge two versions of a Simulink model line by line. Only one branch at a time should change a given `.slx` file.

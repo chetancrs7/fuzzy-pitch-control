@@ -3,8 +3,8 @@ function main()
 %   MAIN initialises the project, then reports its stage, the available
 %   MathWorks products and whether the foundation is ready.
 %
-%   No turbine or controller code exists yet. Later milestones will start
-%   their simulations from here.
+%   The turbine model has its own experiments. Later milestones will start
+%   the closed-loop simulation from here.
 
 clc
 
@@ -46,5 +46,7 @@ if ~isempty(blockingProducts)
     fprintf("Install before the milestones that need it: %s\n", ...
         join(blockingProducts, ", "));
 end
-fprintf("No turbine or controller functionality has been implemented yet.\n\n");
+fprintf("The turbine model is available. No controller has been implemented yet.\n");
+fprintf("Run its experiments with:\n");
+fprintf("  run(""experiments/turbine_verification/runAllTurbineExperiments.m"")\n\n");
 end
