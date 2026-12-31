@@ -133,6 +133,18 @@ classdef FuzzyConfigurationTest < matlab.unittest.TestCase
             testCase.verifyInvalidValue(config);
         end
 
+        function missingToolboxIsExplained(testCase)
+            % Hide the toolbox, so that this also works where it is installed.
+            originalPath = path;
+            testCase.addTeardown(@() path(originalPath));
+            location = which("mamfis");
+            if ~isempty(location)
+                rmpath(fileparts(location));
+            end
+            testCase.assertEmpty(which("mamfis"));
+            testCase.verifyError(@() createPitchFIS(), "fuzzyPitch:createPitchFIS:missingToolbox");
+        end
+
         function missingValueIsNamed(testCase, requiredField)
             config = removeValue(fuzzyConfig(), requiredField{:});
             testCase.verifyError(@() validateFuzzyConfiguration(config), ...
