@@ -1,6 +1,6 @@
 # System architecture
 
-This document describes the intended design of the complete project. **The project setup, the turbine model, the pitch actuator and the structure of the fuzzy system exist today. Every other component is planned.** The [turbine model](../engineering/turbine_model.md), the [pitch actuator](../engineering/pitch_actuator_model.md) and the [fuzzy system](../controller_design/fuzzy_system_design.md) have their own documents.
+This document describes the intended design of the complete project. **The project setup, the turbine model, the pitch actuator and the fuzzy system exist today. Every other component is planned.** The [turbine model](../engineering/turbine_model.md), the [pitch actuator](../engineering/pitch_actuator_model.md) and the [fuzzy system](../controller_design/fuzzy_system_design.md) have their own documents.
 
 ## 1. The feedback loop
 
@@ -40,7 +40,7 @@ The loop is what makes this a control problem. A controller output is not an ans
 | Rotor dynamics (exists) | Calculates how rotor speed changes when aerodynamic and generator torque are not balanced. Also provides electrical power | `src/turbine` |
 | Rotor speed measurement | Turns the true speed into what a sensor would report, with optional noise, bias and delay | `src/simulation` |
 | Error calculation | Calculates measured speed minus rated speed, and how quickly that error is changing | `src/controllers` |
-| Fuzzy controller (structure exists, no rules) | Turns the error and its trend into a pitch-rate command using readable rules | `src/fis`, `src/controllers` |
+| Fuzzy controller (rules exist, not connected yet) | Turns the error and its trend into a pitch-rate command using readable rules | `src/fis`, `src/controllers` |
 | PID controller | Conventional baseline that solves the same task | `src/controllers` |
 | Pitch actuator (exists) | Moves the blades towards the command within angle and rate limits, with a lag | `src/actuator` |
 | Evaluation | Calculates metrics from recorded signals. It is outside the loop and never affects it | `src/evaluation` |
@@ -64,6 +64,7 @@ experiments -> evaluation
 experiments/turbine_verification -> turbine
 experiments/actuator_verification -> actuator
 experiments/fuzzy_system_design -> fis, turbine
+experiments/fuzzy_rule_base -> fis, turbine
 ```
 
 - The turbine and actuator do not know which controller is running.

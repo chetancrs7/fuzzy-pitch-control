@@ -54,7 +54,7 @@ The corners follow one principle: **every function starts exactly where its neig
 
 - **No gaps.** Every value fits at least one word to a degree of 0.5 or more. In a gap, no rule would apply and the controller would have no answer.
 - **The degrees always add up to 1.** One word fades out exactly as fast as the next one fades in.
-- **At most two words apply at once.** At most four of the nine planned rules will be active at the same time, so a decision can be followed by hand.
+- **At most two words apply at once.** At most four of the nine rules are active at the same time, so a decision can be followed by hand.
 
 Neighbouring functions cross at 0.5. With less overlap, the output would change in steps. With more, the words would become hard to tell apart.
 
@@ -75,7 +75,7 @@ The rotor turns at 12.4 rpm, and its speed rises by 0.12 rpm per second.
 | Speed error | 12.4 − 12.1 = 0.3 rpm | 0.3 / 1.21 = 0.25 | Zero 0.59, Positive 0.41 |
 | Error rate | 0.12 rpm/s | 0.12 / 0.48 = 0.25 | Stable 0.58, Rising 0.42 |
 
-In words: *"The rotor is slightly too fast and speeding up slowly."* What the blades should do about it is the task of the rules in Milestone 05.
+In words: *"The rotor is slightly too fast and speeding up slowly."* The [inference process](fuzzy_inference_process.md) continues this example up to the command for the blades.
 
 ## 6. Changing a membership function
 

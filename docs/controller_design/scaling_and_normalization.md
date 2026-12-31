@@ -55,7 +55,7 @@ A published pitch controller for a 2 MW turbine also changes its behaviour at 10
 
 With 0.05, a sudden change of 1 m/s uses about half of the range, and a change of 2 m/s about all of it. Larger gusts are clipped.
 
-**Cross-check with NREL's controller.** NREL's controller also reacts to the error and its trend. The ratio of its two gains says how it weighs them: 0.01883 s / 0.008069 = 2.3 s (Table 7-2, p. 27). The ratio of the constants here is E_max / D_max = 2.5 s. If the rules treat both inputs equally, the fuzzy controller will therefore weigh them in nearly the same way.
+**Cross-check with NREL's controller.** NREL's controller also reacts to the error and its trend. The ratio of its two gains says how it weighs them: 0.01883 s / 0.008069 = 2.3 s (Table 7-2, p. 27). The ratio of the constants here is E_max / D_max = 2.5 s. The scaling therefore weighs both inputs in nearly the same way as NREL. The [rules](fuzzy_rule_base.md) do not treat them equally, however: a falling trend counts less than a rising one.
 
 ### Why 8°/s
 

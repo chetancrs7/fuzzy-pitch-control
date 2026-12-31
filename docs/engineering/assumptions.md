@@ -41,6 +41,7 @@ Each entry has one of these labels:
 | A-18 | More blade pitch lowers the power above rated wind speed | **Verified** near the steady pitch angle | Checked with the turbine model from 12 to 25 m/s. The direction reverses only when the blades are at least 7.4° below the angle that balances the wind. See [fuzzy system design](../controller_design/fuzzy_system_design.md) |
 | A-19 | The fuzzy scaling constants of 10 % of rated speed, 0.05 rad/s² and 8°/s suit this turbine | To verify | First estimates from the behaviour of the turbine model. Test them in the closed loop, above all the output scale in strong wind. See [scaling](../controller_design/scaling_and_normalization.md) |
 | A-20 | Evenly spaced, symmetric membership functions describe the task well enough | To verify | Chosen for clarity, not optimised. See [membership functions](../controller_design/membership_functions.md) |
+| A-21 | The nine fuzzy rules keep the closed loop stable at all above-rated wind speeds | To verify | Each rule gives the intended command, but that does not prove stability. The reaction to small errors is up to nine times stronger than that of the NREL controller at 25 m/s, and a falling speed gets no early reaction. See [control surface analysis](../controller_design/fuzzy_control_surface_analysis.md) |
 
 ## 3. Proposed defaults
 
@@ -52,7 +53,7 @@ These fill gaps in the project specification.
 | P-02 | Hold generator torque constant above rated speed | Decided | Power then follows rotor speed, so power error reflects controller quality. Constant-power control, which NREL uses, would hide it. See [turbine model](turbine_model.md) |
 | P-03 | Add a gain-scheduled PI controller as the main baseline, alongside a fixed-gain PID | Proposed | Pitch has a stronger effect at higher wind speeds. Gain scheduling allows for that, so it is a stronger opponent for the fuzzy controller |
 | P-04 | Give both controllers the same speed measurement filter | Proposed | Calculating a trend amplifies noise. Different filters would make the noise test unfair |
-| P-05 | Start with the nine rules from the project specification, then measure whether they hold the rotor slightly below rated speed | Proposed | The draft rules lean towards increasing pitch. That may be a sensible safety margin, but it should be deliberate |
+| P-05 | Start with the nine rules from the project specification, then measure whether they hold the rotor slightly below rated speed | To verify | The nine rules are implemented. They react about twice as strongly to too fast as to too slow. For even speed swings of ±0.24 rpm, both reactions balance at 0.85 % below rated speed. The closed loop must confirm this. See [control surface analysis](../controller_design/fuzzy_control_surface_analysis.md) |
 
 ## 4. Physical parameters
 

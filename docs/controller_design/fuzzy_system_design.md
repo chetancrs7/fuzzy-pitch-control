@@ -2,12 +2,15 @@
 
 This document explains the fuzzy inference system that will control the blade pitch: what it is, how it is built and what is still missing.
 
-> **The system has no rules yet, so it cannot make any decision.** Milestone 04 defines its inputs, output, membership functions and scaling. The rules follow in Milestone 05. Nothing here says how well the controller will work.
+> **The system is complete, but it has not controlled a turbine yet.** It has its variables, membership functions, scaling and nine rules. There is no closed loop, so nothing here says how well the controller will work.
 
-Two documents contain the details:
+These documents contain the details:
 
 - [Membership functions](membership_functions.md): what words such as "Positive" and "Increase Fast" mean in numbers
 - [Scaling and normalisation](scaling_and_normalization.md): how rpm and degrees per second connect to the range from -1 to 1
+- [Rule base](fuzzy_rule_base.md): the nine rules and the reasons for each one
+- [Inference process](fuzzy_inference_process.md): how one measurement becomes one command, step by step
+- [Control surface analysis](fuzzy_control_surface_analysis.md): the behaviour for all inputs, and its weaknesses
 
 ## 1. The idea in plain terms
 
@@ -51,7 +54,7 @@ speed error (rad/s), error rate (rad/s^2)
 normalizeFuzzyInputs           divides by the scaling constants and clips to -1..1
     |
     v
-WindTurbinePitchController     the FIS, without rules until Milestone 05
+WindTurbinePitchController     the FIS with its nine rules
     |
     v
 scalePitchRateOutput           multiplies by the pitch-rate scale
@@ -102,7 +105,7 @@ To repeat the check, run `experiments/fuzzy_system_design/runPitchDirectionCheck
 | Step | Setting | What it does |
 |---|---|---|
 | AND | Minimum | A rule with two conditions is only as true as its weaker condition |
-| OR | Maximum | One strong condition is enough. The planned rules use only AND |
+| OR | Maximum | One strong condition is enough. The rules use only AND |
 | Implication | Minimum | Cuts the output shape of a rule at the height to which the rule is true |
 | Aggregation | Maximum | Places the cut shapes of all rules on top of each other |
 | Defuzzification | Centroid | Returns the balance point of the combined shape |
@@ -117,9 +120,10 @@ These are the classic Mamdani settings. They were chosen because they are easy t
 
 | File | Purpose | Needs the toolbox |
 |---|---|---|
-| `config/fuzzyConfig.m` | All design values: names, ranges, membership functions, inference settings, scaling | No |
+| `config/fuzzyConfig.m` | All design values: names, ranges, membership functions, rules, inference settings, scaling | No |
 | `src/fis/validateFuzzyConfiguration.m` | Stops with a clear message when a design value cannot work, for example when a gap would leave a value without any word | No |
 | `src/fis/createPitchFIS.m` | Builds the FIS object from the configuration | Yes |
+| `src/fis/addPitchRules.m` | Turns the rule matrix into rules. `createPitchFIS` calls it | Yes |
 | `src/fis/normalizeFuzzyInputs.m` | Converts physical inputs to the range from -1 to 1 | No |
 | `src/fis/scalePitchRateOutput.m` | Converts the output to degrees per second | No |
 
@@ -129,13 +133,12 @@ These are the classic Mamdani settings. They were chosen because they are easy t
 startup
 config = fuzzyConfig();
 fis = createPitchFIS(config);
-disp(fis)                       % 2 inputs, 1 output, 0 rules
+disp(fis)                       % 2 inputs, 1 output, 9 rules
 
-[errorNorm, rateNorm] = normalizeFuzzyInputs(config, 0.0314, 0.0126);
-pitchRateDeg = scalePitchRateOutput(config, 0.25)      % 2 deg/s
+[errorNorm, rateNorm] = normalizeFuzzyInputs(config, 0.0314, 0.0126);   % rad/s, rad/s^2
+commandNorm = evalfis(fis, [errorNorm, rateNorm]);
+pitchRateDeg = scalePitchRateOutput(config, commandNorm)                % about 2.5 deg/s
 ```
-
-`evalfis` stops with an error, because the system has no rules.
 
 ### Why scaling is kept outside the FIS
 
@@ -143,9 +146,9 @@ pitchRateDeg = scalePitchRateOutput(config, 0.25)      % 2 deg/s
 - Tuning is easier. "React more strongly to the trend" is one number, not nine corner points.
 - Each part can be tested alone, and the scaling needs no toolbox.
 
-### Why the rules are developed separately
+### Why the rules were developed separately
 
-Words and rules are different decisions. The membership functions define the *vocabulary*, and the rules define the *behaviour*. If both were written at once, a wrong reaction could come from either. The vocabulary can be checked completely now: full coverage, overlap, symmetry and scaling. The rules can only be judged with a finished vocabulary, and finally only in the closed loop.
+Words and rules are different decisions. The membership functions define the *vocabulary*, and the rules define the *behaviour*. If both were written at once, a wrong reaction could come from either. The vocabulary could be checked completely by itself: full coverage, overlap, symmetry and scaling. The rules can only be judged with a finished vocabulary, and finally only in the closed loop.
 
 ## 5. Tests
 
@@ -153,10 +156,11 @@ Words and rules are different decisions. The membership functions define the *vo
 |---|---|
 | `tests/unit/FuzzyConfigurationTest.m` | Design values, and rejection of values that cannot work |
 | `tests/unit/FuzzyScalingTest.m` | Normalisation, clipping, output scaling, rejection of NaN and Inf |
-| `tests/unit/PitchFISTest.m` | Structure, inference settings, coverage, overlap, symmetry, and that there are no rules |
-| `tests/integration/FuzzyActuatorInterfaceTest.m` | Units and signs from a normalised command, through the actuator, to the turbine power |
+| `tests/unit/PitchFISTest.m` | Structure, inference settings, coverage, overlap and symmetry |
+| `tests/unit/FuzzyRuleBaseTest.m` | All nine rules, their decisions, the whole input range, and a comparison with a calculation by hand |
+| `tests/integration/FuzzyActuatorInterfaceTest.m` | Units and signs from a speed error, through the rules and the actuator, to the turbine power |
 
-Without Fuzzy Logic Toolbox, MATLAB skips the tests in `PitchFISTest` and reports them as *incomplete*. The other three files run without it.
+Without Fuzzy Logic Toolbox, MATLAB skips every test that needs the FIS and reports it as *incomplete*. The tests for configuration and scaling run without it.
 
 ## 6. How the FIS will connect to Simulink
 
@@ -191,19 +195,15 @@ These are the signals that the MATLAB simulation will record too, so that a test
 
 ## 7. Assumptions and limitations
 
-- **No rules, no closed loop.** Whether these design values lead to good control is unknown.
+- **No closed loop.** Whether these design values and rules lead to good control is unknown. The [control surface analysis](fuzzy_control_surface_analysis.md) lists the expected weaknesses.
 - **All values are first estimates.** None was optimised, and none is an NREL value.
-- **Symmetric design.** Too fast and too slow are described in the same way, although too fast is more dangerous. The rules or the shapes may need to reflect that later.
+- **Symmetric words, lopsided rules.** Too fast and too slow are described in the same way, but the rules react more strongly to too fast, because it is more dangerous.
 - **One design for all wind speeds.** One degree of pitch has almost six times more effect at 25 m/s than at 12 m/s. The system does not know the wind speed, so it may react too weakly in one case or too strongly in the other.
 - **"Zero" has no flat part.** Even a tiny error is slightly "Positive" or "Negative". This keeps the reaction smooth, but noise will reach the output.
 - **No noise handling.** The trend input amplifies noise. The planned speed filter (P-04 in the [assumptions](../engineering/assumptions.md)) must come before it.
 
-## 8. What remains for Milestone 05
+## 8. What remains
 
-1. Define a rule for each of the 3 × 3 input combinations, starting from the draft in the project specification (P-05).
-2. Test each rule, and test that the reaction has the right sign everywhere.
-3. Plot the control surface, which shows the output for all inputs. It is not shown now, because without rules it does not exist.
-4. Check whether the rules keep the pitch angle steady when the error and its trend are zero.
-5. Check the largest command that the rules can really produce.
-
-The closed loop with wind, turbine and actuator follows after that.
+1. Connect the fuzzy system with the turbine, the actuator and the wind in a closed loop.
+2. Check the weaknesses from the [control surface analysis](fuzzy_control_surface_analysis.md), above all the reaction in strong wind and after a gust.
+3. Tune the scaling or the rules only where the closed loop shows a problem.
