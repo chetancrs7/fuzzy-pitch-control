@@ -2,7 +2,7 @@
 
 A MATLAB and Simulink project to design a fuzzy logic controller for wind turbine blade pitch, and to compare it fairly with a conventional PID controller.
 
-> **Status: turbine model complete.** The reduced-order turbine model runs, is tested and has been compared with the NREL report. The pitch actuator, controllers and closed-loop simulation have **not** been implemented, so nothing regulates the turbine yet and there are no controller results.
+> **Status: turbine and pitch actuator models complete.** Both models run and are tested, and the turbine model has been compared with the NREL report. The controllers and the closed-loop simulation have **not** been implemented, so nothing regulates the turbine yet and there are no controller results.
 
 ## Overview
 
@@ -63,7 +63,7 @@ fuzzy-pitch-control/
 │   ├── simulation/    Closed loop, wind profiles and sensor effects
 │   ├── evaluation/    Performance metrics and comparison
 │   └── utilities/     Shared helpers
-├── experiments/       Turbine verification, and later the controller experiments
+├── experiments/       Turbine and actuator verification, and later the controller experiments
 ├── tests/             Unit, integration and validation tests
 ├── results/           Generated output, not stored in Git
 ├── reports/           Technical report, experiment reports and presentation
@@ -75,7 +75,7 @@ Folders without content yet hold only a `.gitkeep` file, because Git does not st
 ## Prerequisites
 
 - MATLAB. The current code has been run in R2025b and R2026b.
-- Simulink and Fuzzy Logic Toolbox, installed **in the same MATLAB release**, for later milestones. The turbine model needs neither.
+- Simulink and Fuzzy Logic Toolbox, installed **in the same MATLAB release**, for later milestones. The turbine and actuator models need neither.
 - Git.
 
 To see what a MATLAB installation contains, run:
@@ -127,6 +127,26 @@ plot(results.time, results.rotorSpeedRpm)
 
 The model reproduces NREL's published steady pitch angles within 0.45° from 12 to 25 m/s, without any tuning. The [validation document](docs/validation/turbine_model_validation.md) shows all results, and the [limitations](docs/engineering/model_limitations.md) explain what the model cannot show.
 
+## Pitch actuator model
+
+Run every actuator experiment:
+
+```matlab
+run("experiments/actuator_verification/runAllActuatorExperiments.m")
+```
+
+Or request a pitch rate yourself:
+
+```matlab
+startup
+actuator = getPitchActuatorParameters();
+request = createInputProfile([0 1 4], [0 12 0], "previous");  % deg/s
+results = simulatePitchActuator(actuator, request, 6);        % 6 s
+plot(results.time, [results.requestedPitchRateDeg, results.pitchRateDeg])
+```
+
+The blades turn by at most 8°/s, stay between 0° and 90°, and follow a request with a lag of 0.3 s. The limits come from the NREL report. The lag is an assumption based on other turbines, as the [pitch actuator document](docs/engineering/pitch_actuator_model.md) explains.
+
 ## Development status
 
 | Area | Status |
@@ -134,20 +154,20 @@ The model reproduces NREL's published steady pitch angles within 0.45° from 12 
 | Repository structure and setup code | Done |
 | Requirements, architecture, assumptions and guidelines | Done |
 | Reduced-order turbine model and its verification experiments | Done |
-| Pitch actuator, controllers, controller experiments and Simulink models | Not started |
+| Pitch actuator model and its verification experiments | Done |
+| Controllers, closed-loop simulation, controller experiments and Simulink models | Not started |
 
 ## Future milestones
 
 This order is provisional:
 
-1. Pitch actuator
-2. Wind profiles, sensor effects and the closed-loop simulation
-3. PID baseline
-4. Fuzzy controller
-5. Performance metrics and controller comparison
-6. Experiments and robustness tests
-7. Simulink model and its agreement test
-8. Technical report and presentation
+1. Wind profiles, sensor effects and the closed-loop simulation
+2. PID baseline
+3. Fuzzy controller
+4. Performance metrics and controller comparison
+5. Experiments and robustness tests
+6. Simulink model and its agreement test
+7. Technical report and presentation
 
 OpenFAST integration is an optional extension after these.
 
@@ -157,6 +177,7 @@ OpenFAST integration is an optional extension after these.
 - [System architecture](docs/architecture/system_architecture.md)
 - [Engineering assumptions](docs/engineering/assumptions.md)
 - [Turbine model](docs/engineering/turbine_model.md), [parameters](docs/engineering/turbine_parameters.md) and [limitations](docs/engineering/model_limitations.md)
+- [Pitch actuator model](docs/engineering/pitch_actuator_model.md)
 - [Turbine model validation](docs/validation/turbine_model_validation.md)
 - [Development guidelines](docs/engineering/development_guidelines.md)
 

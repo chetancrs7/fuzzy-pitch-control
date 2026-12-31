@@ -2,7 +2,7 @@
 
 This document defines what the finished project must do and how well it must do it. It also separates what exists today from what is only planned.
 
-**Current stage:** Milestone 02, turbine modelling. The turbine model exists. The actuator, controllers and closed-loop simulation do not.
+**Current stage:** Milestone 03, pitch actuator modelling. The turbine and actuator models exist. The controllers and closed-loop simulation do not.
 
 ## 1. The problem in plain terms
 
@@ -38,10 +38,12 @@ It does this by *pitching* the blades, which means rotating each blade about its
 | F-06 | Calculate aerodynamic power and torque from wind, rotor speed and pitch | `src/turbine/calculateAerodynamics.m` |
 | F-07 | Simulate the rotor speed for a given wind and pitch angle, without a controller | `src/turbine/simulateTurbine.m` |
 | F-08 | Check the model against the NREL report | `tests/validation`, `experiments/turbine_verification` |
+| F-09 | Move the blades within angle and rate limits, with a response lag | `src/actuator/updatePitchActuator.m` |
+| F-10 | Simulate the pitch actuator alone for a sequence of requests | `src/actuator/simulatePitchActuator.m`, `experiments/actuator_verification` |
 
 ## 3. Functional requirements
 
-Functional requirements describe what the system must do. The turbine model is implemented. Everything else is planned.
+Functional requirements describe what the system must do. The turbine and pitch actuator models are implemented. Everything else is planned.
 
 | ID | The system must | Location | Done when | Status |
 |---|---|---|---|---|
@@ -50,7 +52,7 @@ Functional requirements describe what the system must do. The turbine model is i
 | FR-03 | Calculate aerodynamic power and torque | `src/turbine` | Unit tests confirm the calculations against independently known values | **Done** |
 | FR-04 | Model rotor speed dynamics | `src/turbine` | The rotor accelerates, slows down and holds speed correctly for known torque balances | **Done** |
 | FR-05 | Calculate generated electrical power | `src/turbine` | Drivetrain and generator assumptions are documented and tested | **Done** |
-| FR-06 | Model blade pitch behaviour, including angle limits, rate limits and response lag | `src/actuator` | Tests show that the blade angle and rate never exceed their limits | Planned |
+| FR-06 | Model blade pitch behaviour, including angle limits, rate limits and response lag | `src/actuator` | Tests show that the blade angle and rate never exceed their limits | **Done** |
 | FR-07 | Control pitch with a Type-1 Mamdani fuzzy inference system | `src/fis`, `src/controllers` | Every rule is tested and the controller closes the loop | Planned |
 | FR-08 | Provide a PID baseline with anti-windup | `src/controllers` | It closes the loop on the same plant and actuator as the fuzzy controller | Planned |
 | FR-09 | Support steady, step, ramp and turbulent wind profiles | `src/simulation` | Each profile is configurable and repeatable | Planned |
@@ -75,9 +77,9 @@ Non-functional requirements describe the qualities the project must have.
 
 | ID | Quality | What it means here | Status |
 |---|---|---|---|
-| NFR-01 | Modular architecture | Each module has one responsibility and its own folder | Applied to the turbine module, others planned |
+| NFR-01 | Modular architecture | Each module has one responsibility and its own folder | Applied to the turbine and actuator modules, others planned |
 | NFR-02 | Reproducible experiments | The same configuration and random seed give the same result | Planned, with conventions defined |
-| NFR-03 | Configurable parameters | Values are changed in `config`, not inside algorithms | Applied to the turbine module, others planned |
+| NFR-03 | Configurable parameters | Values are changed in `config`, not inside algorithms | Applied to the turbine and actuator modules, others planned |
 | NFR-04 | Testability | Calculations are functions with explicit inputs and outputs | Applied to existing code |
 | NFR-05 | Numerical consistency | One unit system, documented time steps, and matching MATLAB and Simulink results | SI units and time step applied, Simulink planned |
 | NFR-06 | Clear documentation | Assumptions and decisions are written down with their reasons | In place for this stage |
