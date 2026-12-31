@@ -2,11 +2,11 @@
 
 A MATLAB and Simulink project to design a fuzzy logic controller for wind turbine blade pitch, and to compare it fairly with a conventional PID controller.
 
-> **Status: turbine model, pitch actuator model and fuzzy system with nine rules complete.** Each part is tested by itself. The closed-loop simulation and the PID controller have **not** been implemented, so nothing regulates the turbine yet and there are no results about control quality.
+> **Status: the fuzzy controller regulates the simulated turbine.** It brings the rotor back to its rated speed after moderate wind changes from 12 to 25 m/s, but lets it become too slow after each gust. The PID controller, sensor noise and turbulent wind have **not** been implemented, so there is no comparison yet.
 
 ## Overview
 
-The project will simulate a simplified version of the NREL 5-MW reference wind turbine in strong wind. A Type-1 Mamdani fuzzy inference system, which is a set of readable IF-THEN rules, will decide how fast to turn the blades. A PID controller will solve the same task under identical conditions as the baseline.
+The project simulates a simplified version of the NREL 5-MW reference wind turbine in strong wind. A Type-1 Mamdani fuzzy inference system, which is a set of readable IF-THEN rules, decides how fast to turn the blades. A PID controller will solve the same task under identical conditions as the baseline.
 
 ## Engineering problem
 
@@ -26,16 +26,16 @@ This is difficult for three reasons:
 - Test both controllers with wind steps, ramps, turbulence, sensor noise and changed parameters.
 - Report measured results, including any cases where the conventional controller performs better.
 
-## Planned technical stack
+## Technical stack
 
 | Product | Purpose | Needed |
 |---|---|---|
 | MATLAB | Modelling, simulation, evaluation and tests | Required |
-| Simulink | Closed-loop system model | Required by later milestones |
+| Simulink | Second version of the closed loop, as an independent check | Required for this part |
 | Fuzzy Logic Toolbox | Mamdani fuzzy inference system | Required |
 | Control System Toolbox | PID design and control analysis | Optional |
 
-## Planned architecture
+## Architecture
 
 ```
 Wind --> Turbine --> Rotor speed --> Speed error --> Fuzzy or PID controller
@@ -44,7 +44,7 @@ Wind --> Turbine --> Rotor speed --> Speed error --> Fuzzy or PID controller
             +------------- Blade pitch angle <-------- Pitch actuator
 ```
 
-The [system architecture](docs/architecture/system_architecture.md) explains each component and the main design decisions.
+The [closed-loop architecture](docs/architecture/closed_loop_architecture.md) explains the existing loop, and the [system architecture](docs/architecture/system_architecture.md) the complete plan with its main design decisions.
 
 ## Repository structure
 
@@ -52,9 +52,9 @@ The [system architecture](docs/architecture/system_architecture.md) explains eac
 fuzzy-pitch-control/
 ├── main.m             Main entry point
 ├── startup.m          Session setup: path, output folders, product check
-├── config/            Project, turbine, actuator and fuzzy system settings
+├── config/            Project, turbine, actuator, fuzzy system and simulation settings
 ├── data/              NREL reference data (raw) and generated data (processed)
-├── models/            Simulink models
+├── models/            Code that builds the Simulink model
 ├── src/
 │   ├── fis/           Fuzzy inference system
 │   ├── controllers/   Fuzzy and PID controllers
@@ -63,7 +63,7 @@ fuzzy-pitch-control/
 │   ├── simulation/    Closed loop, wind profiles and sensor effects
 │   ├── evaluation/    Performance metrics and comparison
 │   └── utilities/     Shared helpers
-├── experiments/       Turbine, actuator and fuzzy system checks, later the controller experiments
+├── experiments/       Checks of every module and closed-loop experiments
 ├── tests/             Unit, integration and validation tests
 ├── results/           Generated output, not stored in Git
 ├── reports/           Technical report, experiment reports and presentation
@@ -76,7 +76,7 @@ Folders without content yet hold only a `.gitkeep` file, because Git does not st
 
 - MATLAB. The current code has been run in R2025b and R2026b.
 - Fuzzy Logic Toolbox, for the fuzzy system. The turbine and actuator models run without it.
-- Simulink, installed **in the same MATLAB release**, for later milestones.
+- Simulink, installed **in the same MATLAB release**, for the Simulink version of the loop.
 - Git.
 
 To see what a MATLAB installation contains, run:
@@ -106,6 +106,39 @@ which evalfis -all
    ```
 
 `main` should end with `Project foundation: READY` and list any missing products. To set up a session without the full report, run `startup`. Its path changes last only until MATLAB closes.
+
+## Closed-loop simulation
+
+Let the fuzzy controller handle a sudden gust from 14 to 16 m/s:
+
+```matlab
+startup
+results = simulateScenario("wind_step", createFuzzyController());
+plot(results.time, results.rotorSpeedRpm)
+```
+
+![Closed loop after a wind step](docs/controller_design/figures/closed_loop_wind_step_fuzzy.png)
+
+| Scenario | Highest rotor speed | Lowest rotor speed | At the end |
+|---|---|---|---|
+| Constant 18 m/s, rotor starts 5 % too fast | 12.705 rpm (start) | 11.515 rpm | 12.100 rpm |
+| Sudden increase from 14 to 16 m/s | 12.427 rpm | 11.640 rpm | 12.100 rpm |
+| Gradual increase from 13 to 20 m/s | 12.152 rpm | 12.062 rpm | 12.100 rpm |
+| Gradual decrease from 20 to 13 m/s | 12.100 rpm | 12.028 rpm | 12.100 rpm |
+
+Run all scenarios and the checks that explain them:
+
+```matlab
+run("experiments/fuzzy_closed_loop/runAllClosedLoopExperiments.m")
+```
+
+Build and open the Simulink version:
+
+```matlab
+open_system(buildClosedLoopModel(simulationConfig().scenarios(2)))
+```
+
+The rotor becomes too slow after a gust because no rule reacts early to a falling speed. An extreme drop from 25 to 12 m/s even stops the rotor. [Fuzzy controller integration](docs/controller_design/fuzzy_controller_integration.md) explains both causes, and [simulation methodology](docs/engineering/simulation_methodology.md) describes how the results were produced.
 
 ## Turbine model
 
@@ -182,7 +215,7 @@ pitchRateDeg = scalePitchRateOutput(config, command)   % 4.7 deg/s
 
 ![Fuzzy control surface](docs/controller_design/figures/fuzzy_control_surface.png)
 
-The [fuzzy system design](docs/controller_design/fuzzy_system_design.md) explains the concepts, and the [rule base](docs/controller_design/fuzzy_rule_base.md) gives the reason for each rule. The rules are a first hypothesis. The [control surface analysis](docs/controller_design/fuzzy_control_surface_analysis.md) describes their known weaknesses, which the closed loop has to confirm or rule out.
+The [fuzzy system design](docs/controller_design/fuzzy_system_design.md) explains the concepts, and the [rule base](docs/controller_design/fuzzy_rule_base.md) gives the reason for each rule. The rules are a first hypothesis. The [control surface analysis](docs/controller_design/fuzzy_control_surface_analysis.md) predicts their weaknesses, and the closed loop confirms most of the important ones.
 
 ## Development status
 
@@ -193,26 +226,28 @@ The [fuzzy system design](docs/controller_design/fuzzy_system_design.md) explain
 | Reduced-order turbine model and its verification experiments | Done |
 | Pitch actuator model and its verification experiments | Done |
 | Fuzzy inference system: variables, membership functions and scaling | Done |
-| Fuzzy rule base and control surface analysis | Done, not yet tested in a closed loop |
-| PID controller, closed-loop simulation, controller experiments and Simulink models | Not started |
+| Fuzzy rule base and control surface analysis | Done |
+| Fuzzy controller and closed-loop simulation with constant, step and ramp wind | Done |
+| Simulink version of the closed loop | Basic version done |
+| Sensor effects, turbulent wind, PID controller, metrics and comparison | Not started |
 
 ## Future milestones
 
 This order is provisional:
 
-1. Wind profiles, sensor effects and the closed-loop simulation
-2. PID baseline
-3. Performance metrics and controller comparison
-4. Experiments and robustness tests
-5. Simulink model and its agreement test
-6. Technical report and presentation
+1. PID baseline
+2. Performance metrics and controller comparison
+3. Sensor effects, turbulent wind and robustness tests
+4. Simulink model with both controllers
+5. Technical report and presentation
 
 OpenFAST integration is an optional extension after these.
 
 ## Documentation
 
 - [Project requirements](docs/engineering/project_requirements.md)
-- [System architecture](docs/architecture/system_architecture.md)
+- [System architecture](docs/architecture/system_architecture.md) and [closed-loop architecture](docs/architecture/closed_loop_architecture.md)
+- [Fuzzy controller integration](docs/controller_design/fuzzy_controller_integration.md) and [simulation methodology](docs/engineering/simulation_methodology.md)
 - [Engineering assumptions](docs/engineering/assumptions.md)
 - [Turbine model](docs/engineering/turbine_model.md), [parameters](docs/engineering/turbine_parameters.md) and [limitations](docs/engineering/model_limitations.md)
 - [Pitch actuator model](docs/engineering/pitch_actuator_model.md)

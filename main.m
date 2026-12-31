@@ -3,9 +3,8 @@ function main()
 %   MAIN initialises the project, then reports its stage, the available
 %   MathWorks products and whether the foundation is ready.
 %
-%   The turbine, the pitch actuator and the fuzzy system have their own
-%   experiments. Later milestones will start the closed-loop simulation from
-%   here.
+%   The closed loop and each of its parts have their own experiments. MAIN
+%   prints the commands that start them.
 
 clc
 
@@ -47,8 +46,9 @@ if ~isempty(blockingProducts)
     fprintf("Install to use the parts that need it: %s\n", ...
         join(blockingProducts, ", "));
 end
-fprintf("The turbine model, the pitch actuator and the fuzzy system are available. They\n");
-fprintf("are not connected to a closed loop yet. Run their experiments with:\n");
+fprintf("The fuzzy controller regulates the turbine in a closed loop. Run it with:\n");
+fprintf("  run(""experiments/fuzzy_closed_loop/runAllClosedLoopExperiments.m"")\n");
+fprintf("The experiments of the single parts are:\n");
 fprintf("  run(""experiments/turbine_verification/runAllTurbineExperiments.m"")\n");
 fprintf("  run(""experiments/actuator_verification/runAllActuatorExperiments.m"")\n");
 fprintf("  run(""experiments/fuzzy_system_design/runAllFuzzyDesignExperiments.m"")\n");
