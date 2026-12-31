@@ -9,7 +9,9 @@ function validateFuzzyConfiguration(config)
 %     - the inference methods are known,
 %     - every variable uses the range from -1 to 1,
 %     - every membership function has a valid shape,
-%     - neighbouring functions overlap and cover the whole range, and
+%     - neighbouring functions overlap and cover the whole range,
+%     - there is one rule with a known command and a usable weight for each
+%       combination of the inputs, and
 %     - the scaling constants are positive and the output scale does not
 %       exceed the highest pitch rate of the actuator.
 
@@ -17,7 +19,7 @@ arguments
     config (1,1) struct
 end
 
-requireFields(config, ["systemName", "inference", "variables", "scaling"], "config");
+requireFields(config, ["systemName", "inference", "variables", "rules", "scaling"], "config");
 checkInference(config.inference);
 
 variableNames = ["speedError", "errorRate", "pitchRateCommand"];
@@ -25,6 +27,7 @@ requireFields(config.variables, variableNames, "variables");
 for name = variableNames
     checkVariable(config.variables.(name), "variables." + name);
 end
+checkRules(config.rules, config.variables);
 checkScaling(config.scaling);
 end
 
@@ -97,6 +100,29 @@ for index = 2:numel(functions)
     if right.parameters(1) < left.parameters(1) || right.parameters(1) >= left.parameters(end)
         rejectValue("%s: %s and %s must be in order and overlap.", label, left.name, right.name);
     end
+end
+end
+
+function checkRules(rules, variables)
+%CHECKRULES Check that every combination of the inputs has one usable rule.
+requireFields(rules, ["commands", "weights"], "rules");
+rowCount = numel(variables.speedError.membershipFunctions);
+columnCount = numel(variables.errorRate.membershipFunctions);
+if ~isstring(rules.commands) || ~isequal(size(rules.commands), [rowCount, columnCount])
+    rejectValue("rules.commands must be a %d-by-%d string array.", rowCount, columnCount);
+end
+
+knownCommands = [variables.pitchRateCommand.membershipFunctions.name];
+if ~all(ismember(rules.commands, knownCommands), "all")
+    rejectValue("rules.commands may only contain: %s.", join(knownCommands, ", "));
+end
+
+weights = rules.weights;
+if ~isnumeric(weights) || ~isreal(weights) || ...
+        ~isequal(size(weights), [rowCount, columnCount]) || ...
+        ~all(weights > 0 & weights <= 1, "all")
+    rejectValue("rules.weights must be a %d-by-%d array of numbers above 0 and up to 1.", ...
+        rowCount, columnCount);
 end
 end
 

@@ -8,8 +8,14 @@ function fis = createPitchFIS(config)
 %     error_rate_norm         - input, normalised rate of the speed error
 %     pitch_rate_command_norm - output, normalised pitch-rate command
 %
-%   IMPORTANT: The system has no rules yet, so it cannot make any decision.
-%   EVALFIS stops with an error until a rule base is added.
+%   and one rule for each of the nine combinations of the inputs.
+%
+%   Example: a rotor that is too fast at a constant speed.
+%     fis = createPitchFIS();
+%     commandNorm = evalfis(fis, [0.5 0]);    % [speed error, error rate]
+%     commandDeg = scalePitchRateOutput(fuzzyConfig(), commandNorm);
+%
+%   The rules have been checked one by one, but not in a closed loop.
 
 arguments
     config (1,1) struct = fuzzyConfig()
@@ -38,6 +44,7 @@ end
 output = config.variables.pitchRateCommand;
 fis = addOutput(fis, output.range, "Name", output.name);
 fis = addMembershipFunctions(fis, output);
+fis = addPitchRules(fis, config);
 end
 
 function fis = addMembershipFunctions(fis, variable)

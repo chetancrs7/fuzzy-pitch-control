@@ -1,8 +1,8 @@
 classdef FuzzyActuatorInterfaceTest < matlab.unittest.TestCase
-    %FUZZYACTUATORINTERFACETEST Check that scaled commands fit the actuator.
-    %   The normalised commands are prescribed. The fuzzy system has no rules
-    %   yet, and nothing reacts to the rotor speed, so these are not
-    %   closed-loop tests. They need no toolbox.
+    %FUZZYACTUATORINTERFACETEST Check that fuzzy commands fit the actuator.
+    %   The speed errors or commands are prescribed, and nothing reacts to the
+    %   rotor speed, so these are not closed-loop tests. Only the last test
+    %   needs Fuzzy Logic Toolbox and is skipped without it.
 
     properties
         Actuator
@@ -46,6 +46,21 @@ classdef FuzzyActuatorInterfaceTest < matlab.unittest.TestCase
             testCase.verifyLessThan(angleDown, startAngle);
             testCase.verifyLessThan(powerUp, powerHeld);
             testCase.verifyGreaterThan(powerDown, powerHeld);
+        end
+
+        function fuzzyDecisionCorrectsThePower(testCase, windSpeed)
+            % From a speed error in rad/s, through the rules and the actuator,
+            % to the power: too fast must lower it and too slow must raise it.
+            testCase.assumeNotEmpty(which("mamfis"), "Fuzzy Logic Toolbox is not installed.");
+            fis = createPitchFIS();
+            startAngle = findSteadyPitchAngle(testCase.Turbine, windSpeed);
+            [~, powerHeld] = testCase.applyCommand(0, windSpeed, startAngle);
+            for speedError = [-0.05 0.05]
+                [errorNorm, rateNorm] = normalizeFuzzyInputs(fuzzyConfig(), speedError, 0);
+                [~, power] = testCase.applyCommand( ...
+                    evalfis(fis, [errorNorm, rateNorm]), windSpeed, startAngle);
+                testCase.verifyEqual(sign(power - powerHeld), -sign(speedError));
+            end
         end
     end
 

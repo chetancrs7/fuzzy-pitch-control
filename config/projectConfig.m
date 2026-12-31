@@ -14,7 +14,7 @@ function config = projectConfig()
 %     products      - MathWorks products that the project depends on.
 
 config.projectName = "Fuzzy Logic-Based Wind Turbine Pitch Control System";
-config.currentStage = "Milestone 04 - Fuzzy inference system design";
+config.currentStage = "Milestone 05 - Fuzzy rule base";
 
 % Folders are listed one by one so that a missing module is noticed and
 % nothing reaches the path by accident. The experiments and tests folders are

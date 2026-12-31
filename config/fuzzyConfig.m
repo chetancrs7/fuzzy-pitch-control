@@ -1,6 +1,6 @@
 function config = fuzzyConfig()
 %FUZZYCONFIG Design values of the fuzzy pitch control system.
-%   CONFIG = FUZZYCONFIG() returns the variables, membership functions,
+%   CONFIG = FUZZYCONFIG() returns the variables, membership functions, rules,
 %   inference settings and scaling constants. validateFuzzyConfiguration
 %   checks them, and createPitchFIS builds the fuzzy inference system.
 %
@@ -12,6 +12,7 @@ function config = fuzzyConfig()
 %     systemName - Name of the fuzzy inference system.
 %     inference  - Methods that combine rules into one output value.
 %     variables  - Two inputs and one output with their membership functions.
+%     rules      - The pitch-rate command for each combination of the inputs.
 %     scaling    - Constants that connect normalised and physical values.
 
 config.systemName = "WindTurbinePitchController";
@@ -43,6 +44,21 @@ config.variables.pitchRateCommand = describeVariable("pitch_rate_command_norm", 
     describeFunction("Hold",         "trimf",  [-0.4  0.0  0.4]), ...
     describeFunction("Increase",     "trimf",  [ 0.0  0.4  0.8]), ...
     describeFunction("IncreaseFast", "trapmf", [ 0.4  0.8  1.0  1.0])]);
+
+% --- Rules ---
+% Each entry is the THEN part of one rule. The rows follow the functions of
+% the speed error and the columns those of the error rate, for example:
+%   IF the speed error is Positive AND it is Stable THEN IncreaseFast.
+% This is a first engineering hypothesis. Its known weaknesses are described in
+% docs/controller_design/fuzzy_control_surface_analysis.md.
+config.rules.commands = [ ...
+%    Falling     Stable          Rising
+    "Decrease", "Decrease",     "Hold"; ...          % Negative (too slow)
+    "Hold",     "Hold",         "Increase"; ...      % Zero
+    "Increase", "IncreaseFast", "IncreaseFast"];     % Positive (too fast)
+
+% Influence of each rule, more than 0 and at most 1. All rules count equally.
+config.rules.weights = ones(3, 3);
 
 % --- Scaling constants ---
 % 10 % of rated speed, or 1.21 rpm. A Riso controller for a 2 MW turbine also
