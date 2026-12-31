@@ -10,6 +10,7 @@ Each entry has one of these labels:
 | **To verify** | Depends on numbers that have not been sourced or checked yet |
 | **Proposed** | A suggested default, to be confirmed in the milestone that needs it |
 | **Verified** | Checked, with a link to the evidence |
+| **Rejected** | No longer used. The entry says what replaced it |
 
 ## 1. Scope and approach
 
@@ -34,7 +35,7 @@ Each entry has one of these labels:
 | A-12 | Aerodynamic torque follows wind and pitch changes immediately | To verify | Now used by the turbine model. Compare with a frozen-wake pitch response, because it makes pitch act more weakly than in the report. See [model limitations](model_limitations.md) |
 | A-13 | A power coefficient table represents the rotor accurately enough | **Verified** for steady operation | Steady pitch angles agree with the report within 0.45° from 12 to 25 m/s. See [validation](../validation/turbine_model_validation.md) |
 | A-14 | All three blades have the same pitch angle | **Verified** | The report specifies collective pitch (Table 1-1, p. 2) |
-| A-15 | A first-order lag with limits represents the pitch actuator | To verify | Source the lag from literature and test sensitivity to it |
+| A-15 | A first-order lag with limits represents the pitch actuator | To verify | The form is supported by a step response measured on a 400 kW turbine. The time constant of 0.3 s is taken from other turbines, so test the closed loop with values between 0.2 and 0.45 s. See [pitch actuator model](pitch_actuator_model.md) |
 | A-16 | The chosen simulation time step does not affect the conclusions | **Verified** for the turbine model | Steps ten times smaller change the rotor speed by less than 0.001 rpm. To be repeated for the closed loop |
 | A-17 | The drivetrain has no speed-dependent losses | To verify | Follows the report, which specifies a gearbox without friction. Test the sensitivity to small losses |
 
@@ -44,7 +45,7 @@ These fill gaps in the project specification.
 
 | ID | Proposal | Label | Reason |
 |---|---|---|---|
-| P-01 | Integrate the fuzzy pitch rate into an angle command, with anti-windup | Proposed | The actuator follows an angle. Without anti-windup the command could run far beyond the limits |
+| P-01 | Integrate the fuzzy pitch rate into an angle command, with anti-windup | **Rejected** | Replaced by an actuator that accepts a pitch rate and does the integration itself. It moves in the same way, but no angle command can run beyond the limits. See [pitch actuator model](pitch_actuator_model.md) |
 | P-02 | Hold generator torque constant above rated speed | Decided | Power then follows rotor speed, so power error reflects controller quality. Constant-power control, which NREL uses, would hide it. See [turbine model](turbine_model.md) |
 | P-03 | Add a gain-scheduled PI controller as the main baseline, alongside a fixed-gain PID | Proposed | Pitch has a stronger effect at higher wind speeds. Gain scheduling allows for that, so it is a stronger opponent for the fuzzy controller |
 | P-04 | Give both controllers the same speed measurement filter | Proposed | Calculating a trend amplifies noise. Different filters would make the noise test unfair |
@@ -54,11 +55,7 @@ These fill gaps in the project specification.
 
 The turbine model uses sourced values only. [Turbine parameters](turbine_parameters.md) lists each one with its unit, source and label.
 
-Still to be sourced:
-
-| Parameter | Needed for | Label |
-|---|---|---|
-| Pitch actuator response time | Pitch actuator | To verify |
+The pitch actuator adds one assumed value, its time constant. The [pitch actuator model](pitch_actuator_model.md) explains the choice.
 
 ## 5. Keeping this document current
 

@@ -33,7 +33,7 @@ This is the complete list of numbers used by the turbine model. In the code, sou
 | Cut-out wind speed | 25 | m/s | Table 1-1, p. 2 | Above it the turbine shuts down. End of the region studied here |
 | Minimum pitch angle | 0 | ° | Table 7-2, p. 27 | Lower limit of the pitch input |
 | Maximum pitch angle | 90 | ° | Table 7-2, p. 27 | Upper limit of the pitch input. The Cp table ends earlier, at 30° |
-| Maximum pitch rate | 8 | °/s | Table 7-2, p. 27 | **Not used yet.** Belongs to the pitch actuator, so it is not in the configuration |
+| Maximum pitch rate | 8 | °/s | Table 7-2, p. 27 | Used by the [pitch actuator](pitch_actuator_model.md), so it is stored in `config/actuatorConfig.m` |
 
 ### Rotor and air
 
@@ -115,5 +115,4 @@ The report contains some results that depend on several of these values. Agreeme
 
 | Parameter | Problem | What is needed |
 |---|---|---|
-| Pitch actuator response time | The report's main model has no actuator dynamics. Its second model uses 30 Hz, chosen to have no noticeable effect (p. 26) | A cited value for a turbine of this size, before the actuator is built |
 | Speed-dependent losses | The report assumes none, but a real drivetrain has some | A sensitivity study with small values of B |
