@@ -21,7 +21,8 @@ function results = simulateClosedLoop(turbine, actuator, controller, wind, durat
 %
 %   In every time step, the controller first reads the current rotor speed. Its
 %   command is held while the actuator and the rotor move together to the next
-%   moment. Nothing in the loop uses an outdated value.
+%   moment. Nothing in the loop uses an outdated value. When the wind changes
+%   suddenly between two updates, the motion is calculated in two parts.
 %
 %   RESULTS has one column vector per signal. Row k of every signal belongs to
 %   results.time(k), from the initial state to the last moment:
@@ -80,33 +81,16 @@ end
 
 lastIndex = sampleCount;
 for index = 1:sampleCount
-    [controllerState, pitchRateCommandDeg(index)] = controller.update( ...
+    [controllerState, command] = controller.update( ...
         controllerState, rotorSpeed(index), options.ReferenceRotorSpeed, time(index));
+    pitchRateCommandDeg(index) = command;
     controllerStates(index) = controllerState;
     if index == sampleCount
         break
     end
 
-    % The command is constant during the step, so the actuator has an exact
-    % solution for the middle and the end of it.
-    timeStep = time(index + 1) - time(index);
-    middleState = updatePitchActuator(actuator, actuatorState, ...
-        pitchRateCommandDeg(index), timeStep / 2);
-    [actuatorState, status] = updatePitchActuator(actuator, actuatorState, ...
-        pitchRateCommandDeg(index), timeStep);
-
-    % Midpoint method: estimate the state in the middle of the step, and use
-    % the acceleration found there for the whole step.
-    middleWindSpeed = wind.valueAt(time(index) + timeStep / 2);
-    middleRotorSpeed = rotorSpeed(index) + timeStep / 2 * calculateAcceleration( ...
-        turbine, windSpeed(index), rotorSpeed(index), pitchAngle(index));
-    stopReason = findStopReason(turbine, middleWindSpeed, middleRotorSpeed, middleState.pitchAngle);
-    if stopReason == ""
-        nextRotorSpeed = rotorSpeed(index) + timeStep * calculateAcceleration( ...
-            turbine, middleWindSpeed, middleRotorSpeed, middleState.pitchAngle);
-        stopReason = findStopReason(turbine, windSpeed(index + 1), nextRotorSpeed, ...
-            actuatorState.pitchAngle);
-    end
+    [nextRotorSpeed, actuatorState, status, stopReason] = moveToNextUpdate(turbine, actuator, ...
+        wind, time(index), time(index + 1), rotorSpeed(index), actuatorState, command);
     if stopReason ~= ""
         lastIndex = index;
         warning("fuzzyPitch:simulateClosedLoop:leftTable", ...
@@ -142,13 +126,52 @@ function checkWindAndController(wind, controller)
 %CHECKWINDANDCONTROLLER Reject unusable structures before the simulation starts.
 %   Interpolation never leaves the range of the given points, so it is enough
 %   to check the wind speeds of the points themselves.
-if ~all(isfield(wind, ["valueAt", "values"])) || any(wind.values <= 0)
+if ~all(isfield(wind, ["valueAt", "time", "values"])) || any(wind.values <= 0)
     error("fuzzyPitch:simulateClosedLoop:invalidWind", ...
         "The wind must be a profile from createWindProfile with speeds above zero.");
 end
 if ~all(isfield(controller, ["name", "initialState", "update"]))
     error("fuzzyPitch:simulateClosedLoop:invalidController", ...
         "The controller needs the fields name, initialState and update.");
+end
+end
+
+function [rotorSpeed, actuatorState, status, stopReason] = moveToNextUpdate(turbine, actuator, ...
+    wind, startTime, endTime, rotorSpeed, actuatorState, command)
+%MOVETONEXTUPDATE Motion of blades and rotor while the command stays the same.
+%   The midpoint method is accurate only while the wind changes smoothly. The
+%   step is therefore divided wherever the wind profile jumps or bends.
+isInside = wind.time > startTime & wind.time < endTime;
+partStarts = [startTime; wind.time(isInside)];
+partEnds = [wind.time(isInside); endTime];
+
+status = struct("isRateLimited", false, "isAngleLimited", false);
+for part = 1:numel(partEnds)
+    % The command is constant, so the actuator has an exact solution for the
+    % middle and the end of the part.
+    timeStep = partEnds(part) - partStarts(part);
+    startAngle = actuatorState.pitchAngle;
+    middleState = updatePitchActuator(actuator, actuatorState, command, timeStep / 2);
+    [actuatorState, partStatus] = updatePitchActuator(actuator, actuatorState, command, timeStep);
+    status.isRateLimited = partStatus.isRateLimited;
+    status.isAngleLimited = status.isAngleLimited || partStatus.isAngleLimited;
+
+    % Midpoint method: estimate the state in the middle, and use the
+    % acceleration found there for the whole part.
+    middleWindSpeed = wind.valueAt(partStarts(part) + timeStep / 2);
+    middleRotorSpeed = rotorSpeed + timeStep / 2 * calculateAcceleration( ...
+        turbine, wind.valueAt(partStarts(part)), rotorSpeed, startAngle);
+    stopReason = findStopReason(turbine, middleWindSpeed, middleRotorSpeed, middleState.pitchAngle);
+    if stopReason ~= ""
+        return
+    end
+    rotorSpeed = rotorSpeed + timeStep * calculateAcceleration( ...
+        turbine, middleWindSpeed, middleRotorSpeed, middleState.pitchAngle);
+    stopReason = findStopReason(turbine, wind.valueAt(partEnds(part)), rotorSpeed, ...
+        actuatorState.pitchAngle);
+    if stopReason ~= ""
+        return
+    end
 end
 end
 
