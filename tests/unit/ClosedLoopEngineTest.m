@@ -208,7 +208,7 @@ classdef ClosedLoopEngineTest < matlab.unittest.TestCase
 
         function unknownScenarioIsRejected(testCase)
             testCase.verifyError(@() simulateScenario("hurricane", plannedController(@(time) 0)), ...
-                "fuzzyPitch:simulateScenario:unknownScenario");
+                "fuzzyPitch:findScenario:unknownScenario");
         end
     end
 

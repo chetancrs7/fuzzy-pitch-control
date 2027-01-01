@@ -11,13 +11,13 @@ end
 
 controller = createFuzzyController();
 fprintf("\nLargest difference between Simulink and MATLAB\n");
-fprintf("  %-15s %8s %14s %14s %16s\n", "Scenario", "Samples", "Rotor speed", "Pitch angle", "Command");
+fprintf("  %-22s %8s %14s %14s %16s\n", "Scenario", "Samples", "Rotor speed", "Pitch angle", "Command");
 for scenario = simulationConfig().scenarios
     results = simulateScenario(scenario, controller);
     modelName = buildClosedLoopModel(scenario);
     closeModel = onCleanup(@() close_system(modelName, 0));
     output = sim(modelName);
-    fprintf("  %-15s %8d %10.1e rpm %10.1e deg %10.1e deg/s\n", scenario.name, numel(output.tout), ...
+    fprintf("  %-22s %8d %10.1e rpm %10.1e deg %10.1e deg/s\n", scenario.name, numel(output.tout), ...
         max(abs(output.yout(:, 1) - results.rotorSpeed)) * 60 / (2 * pi), ...
         max(abs(rad2deg(output.yout(:, 3)) - results.pitchAngleDeg)), ...
         max(abs(output.yout(:, 2) - results.pitchRateCommandDeg)));
