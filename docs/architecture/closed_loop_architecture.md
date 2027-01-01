@@ -47,13 +47,15 @@ This document explains how turbine, controller and actuator work together: what 
 controllerType ----> createController ----> createFuzzyController or createPidController
 "fuzzy" or "pid"                                              |
                                                               v
-                     simulateScenario ----> simulateClosedLoop(..., controller, ...)
+                   simulateExperiment ----> simulateClosedLoop(..., controller, ...)
 ```
 
 ```matlab
-results = simulateScenario("wind_step");                            % as configured
-results = simulateScenario("wind_step", createController("pid"));   % chosen here
+results = simulateExperiment(createExperiment("wind_step"));          % as configured
+results = simulateExperiment(createExperiment("wind_step", "pid"));   % chosen here
 ```
+
+[Closed-loop simulation](../engineering/closed_loop_simulation.md) explains how an experiment is described and stored.
 
 The default is `"fuzzy"`. To change it for every simulation that does not name a controller, set `controllerType` in `config/simulationConfig.m`. Upper and lower case make no difference.
 
@@ -113,6 +115,8 @@ The middle represents a step better than its start, much like the average speed 
 
 *(Measured with a prototype against a precise solution with `ode45`. `runTimeStepCheck.m` repeats the comparison for the midpoint method and finds 0.0000035 rpm for its scenario.)*
 
+The midpoint method needs a wind that changes smoothly within a step. When the wind jumps between two updates, the engine therefore divides the step at this moment. [Closed-loop simulation](../engineering/closed_loop_simulation.md) shows the accuracy for different time steps.
+
 RK4 is normally the more accurate method. Here it reads the wind at the *end* of each step, so it sees a sudden gust one step too early. The midpoint method does not have this problem.
 
 ### Why not `ode45` for everything?
@@ -156,10 +160,11 @@ The **Fuzzy Logic Controller** block receives the same FIS object that `createPi
 
 | Scenario | Rotor speed | Pitch angle | Command |
 |---|---|---|---|
-| Constant wind | 6.3·10⁻⁶ rpm | 2.4·10⁻⁵ ° | 1.8·10⁻⁴ °/s |
+| Steady state | 6.3·10⁻⁶ rpm | 2.4·10⁻⁵ ° | 1.8·10⁻⁴ °/s |
 | Wind step | 5.6·10⁻⁶ rpm | 2.3·10⁻⁵ ° | 8.9·10⁻⁵ °/s |
 | Ramp up | 1.7·10⁻⁶ rpm | 8.3·10⁻⁶ ° | 3.6·10⁻⁵ °/s |
 | Ramp down | 7.2·10⁻⁷ rpm | 3.4·10⁻⁶ ° | 1.7·10⁻⁵ °/s |
+| Multiple wind changes | 6.6·10⁻⁶ rpm | 2.5·10⁻⁵ ° | 9.7·10⁻⁵ °/s |
 
 *(Largest difference at any controller update, from `runSimulinkComparison.m`)*
 
