@@ -2,7 +2,9 @@ function modelName = buildClosedLoopModel(scenario)
 %BUILDCLOSEDLOOPMODEL Simulink version of the fuzzy pitch control loop.
 %   MODELNAME = BUILDCLOSEDLOOPMODEL(SCENARIO) creates the model in memory for
 %   one element of simulationConfig().scenarios, ready to simulate or open.
-%   Nothing is saved to disk. Simulink and Fuzzy Logic Toolbox are required.
+%   Nothing is saved to disk. Simulink and Fuzzy Logic Toolbox are required. The
+%   model has no turbulence and no sensor errors, so it rejects scenarios that
+%   use them.
 %
 %   The model has one subsystem per module: turbine, fuzzy controller and pitch
 %   actuator. It uses standard blocks, and reads every value from the same
@@ -26,6 +28,14 @@ end
 if isempty(which("simulink")) || isempty(which("mamfis"))
     error("fuzzyPitch:buildClosedLoopModel:missingProduct", ...
         "The model needs Simulink and Fuzzy Logic Toolbox. Run main to see the products.");
+end
+
+sensor = scenario.sensor;
+if scenario.turbulence.isEnabled || sensor.noise.isEnabled || sensor.bias.value ~= 0 || ...
+        sensor.filter.isEnabled
+    error("fuzzyPitch:buildClosedLoopModel:unsupportedDisturbance", ...
+        "The Simulink model supports neither turbulence nor sensor errors. " + ...
+        "Use simulateExperiment for the scenario ""%s"".", scenario.name);
 end
 
 modelName = "fuzzy_pitch_closed_loop";
