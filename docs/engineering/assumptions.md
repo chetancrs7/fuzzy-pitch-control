@@ -43,6 +43,7 @@ Each entry has one of these labels:
 | A-20 | Evenly spaced, symmetric membership functions describe the task well enough | To verify | Chosen for clarity, not optimised. See [membership functions](../controller_design/membership_functions.md) |
 | A-21 | The nine fuzzy rules keep the closed loop stable at all above-rated wind speeds | To verify | The rotor settles in every test with constant wind and with sudden changes of 2 m/s from 12 to 25 m/s. This is evidence and not a proof. A sudden drop from 25 to 12 m/s stops the rotor. See [fuzzy controller integration](../controller_design/fuzzy_controller_integration.md) |
 | A-22 | The controller receives the exact rotor speed without noise or delay | To verify | True only in the current simulation. The trend is calculated from two values that are 0.0125 s apart, so small measurement errors will have a large effect. See [simulation methodology](simulation_methodology.md) |
+| A-23 | The fixed PID gains from `pidConfig` suit every above-rated wind speed | To verify | The calculated damping ratio is at least 0.41 from 12 to 25 m/s, and the rotor settles in every simulated case. Turbulence and noise have not been tested. See [PID tuning](../controller_design/pid_tuning.md) |
 
 ## 3. Proposed defaults
 
@@ -52,9 +53,10 @@ These fill gaps in the project specification.
 |---|---|---|---|
 | P-01 | Integrate the fuzzy pitch rate into an angle command, with anti-windup | **Rejected** | Replaced by an actuator that accepts a pitch rate and does the integration itself. It moves in the same way, but no angle command can run beyond the limits. See [pitch actuator model](pitch_actuator_model.md) |
 | P-02 | Hold generator torque constant above rated speed | Decided | Power then follows rotor speed, so power error reflects controller quality. Constant-power control, which NREL uses, would hide it. See [turbine model](turbine_model.md) |
-| P-03 | Add a gain-scheduled PI controller as the main baseline, alongside a fixed-gain PID | Proposed | Pitch has a stronger effect at higher wind speeds. Gain scheduling allows for that, so it is a stronger opponent for the fuzzy controller |
-| P-04 | Give both controllers the same speed measurement filter | Proposed | Calculating a trend amplifies noise. Different filters would make the noise test unfair |
+| P-03 | Add a gain-scheduled PI controller as the main baseline, alongside a fixed-gain PID | Proposed | The fixed-gain PID exists. Pitch has 5.9 times more effect at 25 m/s than at 12 m/s, so its gains are a compromise. Gain scheduling allows for that and would be a stronger opponent for the fuzzy controller. See [PID tuning](../controller_design/pid_tuning.md) |
+| P-04 | Give both controllers the same speed measurement filter | Proposed | Calculating a trend amplifies noise. The PID controller filters its derivative with 0.1 s, and the fuzzy controller has no filter yet. Different filters would make the noise test unfair, so this must be settled before it |
 | P-05 | Start with the nine rules from the project specification, then measure whether they hold the rotor slightly below rated speed | **Verified** in simulation | The rotor turns too slowly on average when the wind swings: by 0.14, 0.31 and 0.73 % for swings of ±0.5, ±1 and ±2 m/s around 18 m/s. In constant wind it returns to rated speed. Whether this margin is wanted is still to be decided. See [fuzzy controller integration](../controller_design/fuzzy_controller_integration.md) |
+| P-06 | Give both controllers a comparable tuning effort before comparing them | Proposed | The PID gains have been tuned. The fuzzy rules are still the untuned first hypothesis. A comparison must balance this or state it clearly |
 
 ## 4. Physical parameters
 

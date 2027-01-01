@@ -182,7 +182,7 @@ These observations come from running the [verification experiments](../validatio
 2. **The rotor is stable but slow.** After a disturbance it returns to an equilibrium by itself, because a faster rotor receives less torque at a fixed pitch angle. This is partly a result of the constant generator torque.
 3. **The same pitch change has very different effects.** At 25 m/s, one degree of pitch changes the power about six times as much as at 12 m/s, and the rotor reacts about ten times faster.
 
-The third point is the *nonlinearity* that motivates this project. A controller with fixed settings that suits 12 m/s may react too strongly at 25 m/s. Gain scheduling and fuzzy rules are two ways to deal with it.
+The third point is the *nonlinearity* that motivates this project. A controller with fixed settings that suits 12 m/s may react too strongly at 25 m/s. Gain scheduling and fuzzy rules are two ways to deal with it. `linearizeTurbine` calculates the strength of this effect for any above-rated wind speed, and the [PID tuning](../controller_design/pid_tuning.md) is based on it.
 
 ## 9. How the model maps to Simulink
 

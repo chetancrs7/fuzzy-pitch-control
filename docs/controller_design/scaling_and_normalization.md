@@ -101,7 +101,7 @@ The normalisation function therefore takes the error rate as an input and does n
 
 ## 6. The actuator still applies its own limits
 
-`scalePitchRateOutput` only changes the unit. It contains no limits and no lag. The requested rate always goes through `updatePitchActuator`, which limits the rate, adds the response lag and stops at 0° and 90°. This keeps the comparison fair, because the PID controller will use the same actuator.
+`scalePitchRateOutput` only changes the unit. It contains no limits and no lag. The requested rate always goes through `updatePitchActuator`, which limits the rate, adds the response lag and stops at 0° and 90°. This keeps the comparison fair, because the PID controller uses the same actuator.
 
 ## 7. Example
 
