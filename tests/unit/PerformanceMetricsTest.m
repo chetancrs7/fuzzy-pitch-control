@@ -272,6 +272,27 @@ classdef PerformanceMetricsTest < matlab.unittest.TestCase
             testCase.verifyEqual(metrics.speedIae, 0.2, AbsTol=1e-9);
         end
 
+        function onlyMeaningfulReactionsRemain(testCase)
+            time = (0:0.1:99.9).';
+            run = testCase.describeRun(SpeedError=max(0, 5 - 0.1 * time));
+            metrics = testCase.measure(run);
+            reactions = ["overshoot", "undershoot", "riseTime", "peakTime", "settlingTime", "recoveryTime"];
+            listKept = @(result) reactions(arrayfun(@(name) ~isnan(result.(name)), reactions));
+            testCase.verifyEqual(listKept(keepMeaningfulMeasures(metrics, "start_error")), ...
+                ["overshoot", "undershoot", "riseTime", "settlingTime"]);
+            testCase.verifyEqual(listKept(keepMeaningfulMeasures(metrics, "step")), ...
+                ["overshoot", "undershoot", "peakTime", "settlingTime", "recoveryTime"]);
+            testCase.verifyEqual(listKept(keepMeaningfulMeasures(metrics, "ramp")), ...
+                ["overshoot", "undershoot", "peakTime", "recoveryTime"]);
+            continuous = keepMeaningfulMeasures(metrics, "continuous");
+            testCase.verifyEmpty(listKept(continuous));
+            testCase.verifyEqual(continuous.speedRmse, metrics.speedRmse);
+            % A rotor that has not settled has no settling time.
+            metrics = testCase.measure(testCase.describeRun(SpeedError=2));
+            metrics = keepMeaningfulMeasures(metrics, "step");
+            testCase.verifyEqual([metrics.settlingTime, metrics.recoveryTime], [NaN NaN]);
+        end
+
         function everyScaleCountsAsOne(testCase)
             % Measures as large as their scales must give a score of exactly 1.
             metrics = testCase.measuresAtScale();
