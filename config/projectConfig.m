@@ -4,7 +4,7 @@ function config = projectConfig()
 %   itself: its name, current stage, folders and MATLAB product dependencies.
 %
 %   Physical parameters and controller settings do not belong here. They are in
-%   turbineConfig, actuatorConfig, fuzzyConfig and simulationConfig.
+%   turbineConfig, actuatorConfig, fuzzyConfig, pidConfig and simulationConfig.
 %
 %   Fields:
 %     projectName   - Name shown to the user.
@@ -14,7 +14,7 @@ function config = projectConfig()
 %     products      - MathWorks products that the project depends on.
 
 config.projectName = "Fuzzy Logic-Based Wind Turbine Pitch Control System";
-config.currentStage = "Milestone 06 - Fuzzy controller integration";
+config.currentStage = "Milestone 07 - PID baseline controller";
 
 % Folders are listed one by one so that a missing module is noticed and
 % nothing reaches the path by accident. The experiments and tests folders are
