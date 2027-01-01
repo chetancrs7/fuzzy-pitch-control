@@ -1,6 +1,8 @@
 # Simulation methodology
 
-This document explains how the closed-loop simulations are set up: assumptions, start values, time step, wind and recorded data. Its purpose is that somebody else can repeat every result and judge what it is worth.
+This document explains the choices behind the closed-loop simulations: assumptions, start values, time step, wind and the meaning of the recorded data. Its purpose is that somebody else can repeat every result and judge what it is worth.
+
+[Closed-loop simulation](closed_loop_simulation.md) describes the software, [simulation scenarios](simulation_scenarios.md) the five wind situations, and [simulation validation](simulation_validation.md) the checks.
 
 ## 1. Simulation assumptions
 
@@ -24,7 +26,7 @@ The [model limitations](model_limitations.md) explain the consequences for the r
 | Pitch rate | 0 | The blades rest |
 | Controller memory | Empty | The first trend is zero |
 
-In balance, nothing happens until the wind changes. That makes the reaction to the change easy to see, but it would make a run with constant wind useless. **The constant wind scenario therefore starts 5 % too fast.**
+In balance, nothing happens until the wind changes. That makes the reaction to the change easy to see, but it would make a run with constant wind useless. **The scenario with constant wind therefore starts 5 % too fast.**
 
 All start values can be changed:
 
@@ -60,22 +62,16 @@ Half the step changes the result by 0.005 rpm, which is about 1 % of the deviati
 
 ## 4. Wind profiles
 
-`createWindProfile` supports three types:
+`createWindProfile` supports four types:
 
 | Type | Example | Meaning |
 |---|---|---|
 | `"constant"` | `createWindProfile("constant", 18)` | 18 m/s all the time |
 | `"step"` | `createWindProfile("step", [14 16], StartTime=10)` | Jumps from 14 to 16 m/s at 10 s |
 | `"ramp"` | `createWindProfile("ramp", [13 20], StartTime=10, RampDuration=40)` | Rises evenly between 10 and 50 s |
+| `"sequence"` | `createWindProfile("sequence", [14 17 15], StartTime=[10 30], RampDuration=[0 15])` | Jumps at 10 s and falls evenly between 30 and 45 s |
 
-A lower second value describes decreasing wind. The four scenarios are defined in `config/simulationConfig.m`:
-
-| Scenario | Wind | Duration | Question |
-|---|---|---|---|
-| `constant_wind` | 18 m/s, rotor starts 5 % too fast | 40 s | Does the rotor return to its reference? |
-| `wind_step` | 14 → 16 m/s at 10 s | 50 s | How does the controller handle a sudden change? |
-| `wind_ramp` | 13 → 20 m/s from 10 to 50 s | 80 s | Can it follow a slow change? |
-| `wind_decrease` | 20 → 13 m/s from 10 to 50 s | 80 s | Does it open the blades again? |
+A lower second value describes decreasing wind. The five scenarios are defined in `config/simulationConfig.m`, and [simulation scenarios](simulation_scenarios.md) describes each one with its results.
 
 **Why these values:**
 
@@ -83,23 +79,24 @@ A lower second value describes decreasing wind. The four scenarios are defined i
 - A sudden change of 2 m/s nearly fills the range of the trend input, as the [scaling document](../controller_design/scaling_and_normalization.md) explains.
 - The two ramps are mirror images. Because the rules are not symmetric, comparing them is informative.
 - Wind never jumps in reality. A step is a deliberately hard test with a clear start.
+- In the sequence, the rotor has 15 to 25 s to settle before the next change, so that each reaction can be seen on its own.
 
 Turbulent wind and sensor noise belong to a later milestone.
 
 ## 5. Simulation procedure
 
-1. `simulationConfig` supplies the scenario and the time step.
-2. `simulateScenario` creates the wind profile and the models, and starts the engine. `createController` supplies the fuzzy or the PID controller. Everything else is the same for both.
-3. `simulateClosedLoop` checks the inputs, sets the start values and runs the loop. The [closed-loop architecture](../architecture/closed_loop_architecture.md) explains each step.
-4. It calculates power and torque from the recorded states, and checks that every turbine signal is finite.
-5. The experiment scripts draw the figures and save them with the data.
+1. `createExperiment` combines a scenario, a controller type and all settings in one description.
+2. `simulateExperiment` checks it, creates the wind profile, the models and the controller, and starts the engine.
+3. `simulateClosedLoop` sets the start values and runs the loop. The [closed-loop architecture](../architecture/closed_loop_architecture.md) explains each step.
+4. It calculates power and torque from the recorded states. `validateResults` checks that every signal is complete and finite.
+5. `saveSimulationResult` stores the description together with the results.
 
 ```matlab
 startup
-results = simulateScenario("wind_step", createController("fuzzy"));   % or "pid"
+results = simulateExperiment(createExperiment("wind_step", "fuzzy"));   % or "pid"
 ```
 
-A new scenario needs one more entry in `simulationConfig`, or can be simulated directly:
+For a quick trial, the engine can also be called directly:
 
 ```matlab
 wind = createWindProfile("step", [15 18], StartTime=5);
@@ -115,7 +112,8 @@ results = simulateClosedLoop(getTurbineParameters(), getPitchActuatorParameters(
 |---|---|
 | Time and wind | `time` (s), `windSpeed` (m/s) |
 | Rotor | `rotorSpeed`, `referenceRotorSpeed`, `speedError` (rad/s), `rotorSpeedRpm`, `referenceRotorSpeedRpm` (rpm), `angularAcceleration` (rad/s²) |
-| Blades | `pitchRateCommandDeg`, `pitchRateDeg` (°/s), `pitchAngleDeg` (°), `pitchAngle` (rad), `isRateLimited`, `isAngleLimited` |
+| Controller output | `controllerOutputDeg` before the limit of the controller, `pitchRateCommandDeg` after it (°/s) |
+| Blades | `pitchRateDeg` (°/s), `pitchAngleDeg` (°), `pitchAngle` (rad), `isRateLimited`, `isAngleLimited` |
 | Power and torque | `aerodynamicPower`, `electricalPower` (W), `aerodynamicTorque`, `generatorTorque` (N·m), `tipSpeedRatio`, `powerCoefficient` |
 | Inside both controllers | `controller.speedErrorRate` (rad/s²) |
 | Only fuzzy | `controller.speedErrorNorm`, `controller.errorRateNorm`, `controller.pitchRateCommandNorm` and more |
@@ -128,12 +126,12 @@ Three details matter when reading the data:
 - **The limit flags in row k** describe the step that *ended* at `time(k)`.
 - **`controller.speedErrorRate`** is the trend that the controller calculated from two measurements. `angularAcceleration` is the true value at that moment. The first lags behind by half a time step.
 
-The experiments save the data in `results/simulations` together with all settings, the MATLAB release and the Git version.
+`describeSignals` returns the complete list with units. The stored files and their names are described in [closed-loop simulation](closed_loop_simulation.md).
 
 ## 7. Known limitations
 
 - **No proof of stability.** The loop settles in every tested case with above-rated wind and changes of up to 2 m/s. Other cases may behave differently.
-- **Four short scenarios** are not a complete evaluation. There are no performance metrics and no comparison of the two controllers yet.
+- **Five short scenarios** are not a complete evaluation. There are no performance metrics and no comparison of the two controllers yet.
 - **Ideal measurements.** Noise is likely to matter, because the controller calculates a trend from two values that are 0.0125 s apart.
 - **Extreme wind changes leave the range of the model.** With the fuzzy controller, a sudden drop from 25 to 12 m/s slows the rotor down until the simulation stops. See [fuzzy controller integration](../controller_design/fuzzy_controller_integration.md).
 - **The model is a simplified turbine.** A controller that works here has passed a first test only.
@@ -146,7 +144,7 @@ run("experiments/fuzzy_closed_loop/runAllClosedLoopExperiments.m")
 
 | Script | Content |
 |---|---|
-| `runWindScenarios.m` | The four scenarios with one figure each |
+| `runWindScenarios.m` | The five scenarios with one figure each, enlarged to show small movements |
 | `runFallingTrendDiagnosis.m` | Cause of the undershoot and the ripple |
 | `runWindRangeCheck.m` | Sudden changes of 2 m/s from 12 to 25 m/s |
 | `runActuatorLagCheck.m` | Faster and slower pitch actuators |
@@ -159,4 +157,10 @@ They are in `experiments/fuzzy_closed_loop`, and each one can be run alone. The 
 
 ```matlab
 run("experiments/pid_controller/runAllPidExperiments.m")
+```
+
+`experiments/closed_loop_validation` runs every scenario with both controllers, stores the data and checks the simulation itself:
+
+```matlab
+run("experiments/closed_loop_validation/runAllValidationExperiments.m")
 ```

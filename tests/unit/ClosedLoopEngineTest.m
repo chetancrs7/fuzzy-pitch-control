@@ -126,6 +126,44 @@ classdef ClosedLoopEngineTest < matlab.unittest.TestCase
             testCase.verifyEqual(coarse.rotorSpeed, fine.rotorSpeed(1:10:end), AbsTol=1e-5);
         end
 
+        function halfTheStepGivesAQuarterOfTheError(testCase)
+            % This is the property of a second-order method. The wind jumps
+            % between two updates, which must not make the result worse.
+            controller = plannedController(@(time) sin(0.2 * floor(time / 0.2 + 1e-9)));
+            wind = createWindProfile("step", [16 18], StartTime=2.0333);
+            simulate = @(timeStep) testCase.simulate(controller, wind, 4, TimeStep=timeStep);
+            precise = simulate(0.2 / 512);
+            errors = zeros(1, 3);
+            for index = 1:3
+                results = simulate(0.2 / 2 ^ (index + 1));
+                expected = interp1(precise.time, precise.rotorSpeed, results.time);
+                errors(index) = max(abs(results.rotorSpeed - expected));
+            end
+            testCase.verifyEqual(errors(1:2) ./ errors(2:3), [4 4], RelTol=0.1);
+            testCase.verifyLessThan(errors(3), 1e-6); % rad/s
+        end
+
+        function rawOutputIsRecordedBeforeTheLimit(testCase)
+            % A controller reports it in a field of its state. Without this
+            % field, there is no limit and both signals are equal.
+            limited = plannedController(@(time) 2);
+            limited.initialState.unlimitedCommandDeg = 5;
+            results = testCase.simulate(limited, testCase.ConstantWind, 1);
+            testCase.verifyEqual(unique(results.controllerOutputDeg), 5);
+            testCase.verifyEqual(unique(results.pitchRateCommandDeg), 2);
+
+            results = testCase.simulate(plannedController(@(time) sin(time)), testCase.ConstantWind, 1);
+            testCase.verifyEqual(results.controllerOutputDeg, results.pitchRateCommandDeg);
+        end
+
+        function brokenControllerIsNamedInTheError(testCase)
+            for wrongCommand = {NaN, Inf, [1 2], [], 1i, "fast"}
+                controller = plannedController(@(time) wrongCommand{1});
+                testCase.verifyError(@() testCase.simulate(controller, testCase.ConstantWind, 1), ...
+                    "fuzzyPitch:simulateClosedLoop:invalidCommand");
+            end
+        end
+
         function leavingTheAerodynamicDataStopsTheSimulation(testCase)
             % The actuator can pass 30 degrees, where the table ends. Closed
             % blades in weak wind let the rotor slow down until the table ends.
@@ -160,13 +198,17 @@ classdef ClosedLoopEngineTest < matlab.unittest.TestCase
                 "fuzzyPitch:simulateClosedLoop:initialStateOutOfRange");
             testCase.verifyError(@() testCase.simulate(controller, wind, 5, TimeStep=0), ...
                 "MATLAB:validators:mustBePositive");
+            testCase.verifyError(@() testCase.simulate(controller, wind, 5, TimeStep=-0.01), ...
+                "MATLAB:validators:mustBePositive");
+            testCase.verifyError(@() testCase.simulate(controller, wind, 5, TimeStep=6), ...
+                "fuzzyPitch:simulateClosedLoop:timeStepTooLong");
             testCase.verifyError(@() testCase.simulate(controller, wind, NaN), ...
                 "MATLAB:validators:mustBeFinite");
         end
 
         function unknownScenarioIsRejected(testCase)
             testCase.verifyError(@() simulateScenario("hurricane", plannedController(@(time) 0)), ...
-                "fuzzyPitch:simulateScenario:unknownScenario");
+                "fuzzyPitch:findScenario:unknownScenario");
         end
     end
 

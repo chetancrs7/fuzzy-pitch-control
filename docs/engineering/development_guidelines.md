@@ -113,9 +113,12 @@ Do not use `rng("shuffle")` in experiments. For a controller comparison, generat
 |---|---|
 | Figures | `results/figures` |
 | Metric tables | `results/tables` |
-| Recorded signals | `results/simulations` |
+| Closed-loop simulations | `results/simulations/<scenario>`, written by `saveSimulationResult` |
+| Data of other figures | `results/simulations`, written by `saveExperimentOutput` |
 
 - Name files `<experiment>_<content>_<controller>`, for example `wind_step_rotor_speed_fuzzy.png`. Use `comparison` instead of a controller name when both are shown.
+- Closed-loop simulations are named `<scenario>_<controller>_<date>_<time>.mat` and never replaced. Figures and their data are replaced, because they can be drawn again.
+- Use the common axes of `plotClosedLoopResults` for figures that will be compared by eye.
 - Every axis has a label with a unit. Every figure with more than one line has a legend.
 - Export with `exportgraphics`. Use PNG for documents and PDF for print.
 - Save the configuration, random seed, MATLAB release and Git commit with each set of results.

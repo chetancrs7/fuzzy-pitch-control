@@ -25,7 +25,7 @@ for name = names
     results.(name) = simulateScenario(name, controller);
     scenario = scenarios([scenarios.name] == name);
 
-    figureHandle = plotClosedLoopResults(results.(name), scenario.title);
+    figureHandle = plotClosedLoopResults(results.(name), scenario.title, AxisLimits="fitted");
     figurePath = saveExperimentOutput("closed_loop_" + name + "_" + controller.name, ...
         figureHandle, struct("results", results.(name), "scenario", scenario));
 

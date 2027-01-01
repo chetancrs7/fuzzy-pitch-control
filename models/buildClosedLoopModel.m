@@ -87,13 +87,13 @@ end
 function data = describeWind(wind, duration)
 %DESCRIBEWIND Wind as [time, speed] rows for the From Workspace block.
 %   Two rows with the same time describe a sudden change.
-if wind.method == "previous"
-    changeTime = wind.time(2);
-    data = [0, wind.values(1); changeTime, wind.values(1); ...
-        changeTime, wind.values(2); duration, wind.values(2)];
-else
-    times = unique([0; wind.time; duration]);
-    data = [times, wind.valueAt(times)];
+times = unique([0; wind.time; duration]);
+data = [times, wind.valueAt(times)];
+if wind.method ~= "linear"
+    % The speed just before each moment, where the profile may jump.
+    justBefore = [times(2:end), wind.valueAt(times(2:end) - 1e-9)];
+    data = sortrows([data, ones(numel(times), 1); justBefore, zeros(numel(times) - 1, 1)], [1 3]);
+    data = data(:, 1:2);
 end
 end
 

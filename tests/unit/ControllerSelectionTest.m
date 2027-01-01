@@ -42,6 +42,15 @@ classdef ControllerSelectionTest < matlab.unittest.TestCase
             end
         end
 
+        function changedDesignValuesAreUsed(testCase)
+            % The first command of a PID controller is the proportional part.
+            config = pidConfig();
+            config.gains.proportional = 50;
+            controller = createController("pid", config);
+            [~, command] = controller.update(controller.initialState, 1.28, 1.267, 0);
+            testCase.verifyEqual(command, 50 * (1.28 - 1.267), AbsTol=1e-12);
+        end
+
         function unknownTypeIsRejected(testCase)
             testCase.verifyError(@() createController("neural"), ...
                 "fuzzyPitch:createController:unknownType");

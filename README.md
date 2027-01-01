@@ -2,7 +2,7 @@
 
 A MATLAB and Simulink project to design a fuzzy logic controller for wind turbine blade pitch, and to compare it fairly with a conventional PID controller.
 
-> **Status: a fuzzy and a PID controller regulate the simulated turbine, one at a time.** Both bring the rotor back to its rated speed after moderate wind changes from 12 to 25 m/s. Sensor noise, turbulent wind and performance metrics have **not** been implemented, so there is no comparison of the two yet.
+> **Status: a fuzzy and a PID controller regulate the simulated turbine, one at a time, in the same simulation environment.** Both bring the rotor back to its rated speed after moderate wind changes from 12 to 25 m/s. Every run can be stored and repeated exactly. Sensor noise, turbulent wind and performance metrics have **not** been implemented, so there is no formal comparison of the two yet.
 
 ## Overview
 
@@ -109,26 +109,43 @@ which evalfis -all
 
 ## Closed-loop simulation
 
-Let the fuzzy controller handle a sudden gust from 14 to 16 m/s:
+Describe an experiment, run it and store it with everything needed to repeat it:
 
 ```matlab
 startup
-results = simulateScenario("wind_step", createController("fuzzy"));
-plot(results.time, results.rotorSpeedRpm)
+experiment = createExperiment("wind_step", "fuzzy");     % or "pid"
+results = simulateExperiment(experiment);
+plotClosedLoopResults(results, experiment.title);
+filePath = saveSimulationResult(experiment, results);
 ```
 
-With `createController("pid")`, the PID controller takes over and everything else stays the same.
+Only the controller changes between `"fuzzy"` and `"pid"`. Turbine, actuator, wind, start values and time step stay the same.
 
-![Closed loop after a wind step](docs/controller_design/figures/closed_loop_wind_step_fuzzy.png)
+![Closed loop with several wind changes](docs/engineering/figures/multiple_wind_changes_fuzzy_overview.png)
 
-| Scenario | Highest rotor speed | Lowest rotor speed | At the end |
-|---|---|---|---|
-| Constant 18 m/s, rotor starts 5 % too fast | 12.705 rpm (start) | 11.515 rpm | 12.100 rpm |
-| Sudden increase from 14 to 16 m/s | 12.427 rpm | 11.640 rpm | 12.100 rpm |
-| Gradual increase from 13 to 20 m/s | 12.152 rpm | 12.062 rpm | 12.100 rpm |
-| Gradual decrease from 20 to 13 m/s | 12.100 rpm | 12.028 rpm | 12.100 rpm |
+Lowest and highest rotor speed in the five scenarios, with a reference of 12.100 rpm:
 
-Run all scenarios and the checks that explain them:
+| Scenario | Fuzzy | PID |
+|---|---|---|
+| Constant 18 m/s, rotor starts 5 % too fast | 11.515 to 12.705 rpm | 12.053 to 12.705 rpm |
+| Sudden increase from 14 to 16 m/s | 11.640 to 12.427 rpm | 12.060 to 12.466 rpm |
+| Gradual increase from 13 to 20 m/s | 12.062 to 12.152 rpm | 12.046 to 12.205 rpm |
+| Gradual decrease from 20 to 13 m/s | 12.028 to 12.100 rpm | 12.047 to 12.184 rpm |
+| Four changes between 14 and 18 m/s | 11.564 to 12.412 rpm | 11.756 to 12.446 rpm |
+
+These numbers do not rate the controllers. The fuzzy rules have not been tuned yet, there is no noise, and the scenarios are few.
+
+Run every scenario with both controllers and check the simulation itself:
+
+```matlab
+run("experiments/closed_loop_validation/runAllValidationExperiments.m")
+```
+
+[Closed-loop simulation](docs/engineering/closed_loop_simulation.md) explains the environment, [simulation scenarios](docs/engineering/simulation_scenarios.md) the behaviour in each situation, and [simulation validation](docs/engineering/simulation_validation.md) why the results can be trusted and where they end.
+
+## Fuzzy controller
+
+Run the experiments that explain its behaviour:
 
 ```matlab
 run("experiments/fuzzy_closed_loop/runAllClosedLoopExperiments.m")
@@ -140,7 +157,7 @@ Build and open the Simulink version:
 open_system(buildClosedLoopModel(simulationConfig().scenarios(2)))
 ```
 
-The rotor becomes too slow after a gust because no rule reacts early to a falling speed. An extreme drop from 25 to 12 m/s even stops the rotor. [Fuzzy controller integration](docs/controller_design/fuzzy_controller_integration.md) explains both causes, and [simulation methodology](docs/engineering/simulation_methodology.md) describes how the results were produced.
+The rotor becomes too slow after a gust because no rule reacts early to a falling speed. An extreme drop from 25 to 12 m/s even stops the rotor. [Fuzzy controller integration](docs/controller_design/fuzzy_controller_integration.md) explains both causes.
 
 ## PID controller
 
@@ -148,7 +165,7 @@ The PID controller adds three reactions: to the error now, to the error added up
 
 ```matlab
 startup
-results = simulateScenario("wind_step", createController("pid"));
+results = simulateExperiment(createExperiment("wind_step", "pid"));
 plot(results.time, [results.controller.proportionalDeg, ...
     results.controller.integralDeg, results.controller.derivativeDeg])
 legend("Proportional", "Integral", "Derivative")
@@ -254,14 +271,15 @@ The [fuzzy system design](docs/controller_design/fuzzy_system_design.md) explain
 | Fuzzy controller and closed-loop simulation with constant, step and ramp wind | Done |
 | Simulink version of the closed loop | Basic version with the fuzzy controller done |
 | PID controller with anti-windup, tuning and controller selection | Done |
+| Simulation environment: repeatable experiments, five scenarios, storage and checks | Done |
 | Sensor effects, turbulent wind, metrics and comparison | Not started |
 
 ## Future milestones
 
 This order is provisional:
 
-1. Performance metrics and controller comparison
-2. Sensor effects, turbulent wind and robustness tests
+1. Turbulent wind, sensor effects and robustness tests
+2. Performance metrics and formal comparison of the controllers
 3. Simulink model with both controllers
 4. Technical report and presentation
 
@@ -271,7 +289,8 @@ OpenFAST integration is an optional extension after these.
 
 - [Project requirements](docs/engineering/project_requirements.md)
 - [System architecture](docs/architecture/system_architecture.md) and [closed-loop architecture](docs/architecture/closed_loop_architecture.md)
-- [Fuzzy controller integration](docs/controller_design/fuzzy_controller_integration.md) and [simulation methodology](docs/engineering/simulation_methodology.md)
+- [Closed-loop simulation](docs/engineering/closed_loop_simulation.md), [scenarios](docs/engineering/simulation_scenarios.md), [validation](docs/engineering/simulation_validation.md) and [methodology](docs/engineering/simulation_methodology.md)
+- [Fuzzy controller integration](docs/controller_design/fuzzy_controller_integration.md)
 - [PID controller](docs/controller_design/pid_controller.md) and [PID tuning](docs/controller_design/pid_tuning.md)
 - [Engineering assumptions](docs/engineering/assumptions.md)
 - [Turbine model](docs/engineering/turbine_model.md), [parameters](docs/engineering/turbine_parameters.md) and [limitations](docs/engineering/model_limitations.md)

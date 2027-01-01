@@ -2,7 +2,7 @@
 
 This document explains how the fuzzy system became a working controller, and how the turbine behaves with it.
 
-> **The controller works in this model, within limits.** In all four wind scenarios it brings the rotor back to 12.1 rpm. It also has clear weaknesses: the rotor becomes too slow after every gust, and a very large sudden loss of wind stops it. These are simulation results from a simplified turbine without measurement noise. They do not prove stability.
+> **The controller works in this model, within limits.** In all five wind scenarios it brings the rotor back to 12.1 rpm. It also has clear weaknesses: the rotor becomes too slow after every gust, and a very large sudden loss of wind stops it. These are simulation results from a simplified turbine without measurement noise. They do not prove stability.
 
 Related documents: [closed-loop architecture](../architecture/closed_loop_architecture.md) for the order of calculations, and [simulation methodology](../engineering/simulation_methodology.md) for scenarios and assumptions.
 
@@ -114,7 +114,7 @@ The wind jumps from 14 to 16 m/s at 10 s:
 
 The table shows why the trend input is valuable: it starts the reaction one step after the wind has changed. It also shows the main weakness. At 12.56 s the speed is right, but the wind delivers only 58 % of the required torque. The rotor *must* become too slow.
 
-## 6. Results of the four scenarios
+## 6. Results of the scenarios
 
 | Scenario | Highest speed | Lowest speed | Within 1 % | Pitch angle | Electrical power |
 |---|---|---|---|---|---|
@@ -123,13 +123,15 @@ The table shows why the trend input is valuable: it starts the reaction one step
 | Ramp from 13 to 20 m/s in 40 s | 12.152 rpm (+0.43 %) | 12.062 rpm (−0.32 %) | always | 6.50° → 17.35° | 4.98 to 5.02 MW |
 | Ramp from 20 to 13 m/s in 40 s | 12.100 rpm | 12.028 rpm (−0.60 %) | always | 17.35° → 6.50° | 4.97 to 5.00 MW |
 
-- **All four runs end at 12.100 rpm**, with the pitch angle that the turbine model calculates for a perfect balance.
+- **All runs end at 12.100 rpm**, with the pitch angle that the turbine model calculates for a perfect balance.
 - **Gradual changes are handled well.** The speed stays within 0.6 %.
 - **Sudden changes cause a swing**, first too fast and then too slow.
 - **The actuator limits were never reached** in these scenarios.
 - **For comparison:** with fixed blades, a step from 14 to only 15 m/s makes the rotor settle 17 % too fast.
 
-![Constant wind](figures/closed_loop_constant_wind_fuzzy.png)
+A fifth scenario with several changes in a row was added later. [Simulation scenarios](../engineering/simulation_scenarios.md) describes it.
+
+![Constant wind](figures/closed_loop_steady_state_fuzzy.png)
 
 ![Wind step](figures/closed_loop_wind_step_fuzzy.png)
 

@@ -1,7 +1,9 @@
-function controller = createFuzzyController(config)
+function controller = createFuzzyController(config, actuatorSettings)
 %CREATEFUZZYCONTROLLER Fuzzy pitch controller, ready for a simulation.
 %   CONTROLLER = CREATEFUZZYCONTROLLER() uses the values from fuzzyConfig.
 %   CONTROLLER = CREATEFUZZYCONTROLLER(CONFIG) uses a changed copy of them.
+%   CONTROLLER = CREATEFUZZYCONTROLLER(CONFIG, ACTUATORSETTINGS) checks the
+%   scaling against a changed copy of actuatorConfig.
 %
 %   CONTROLLER has the fields that simulateClosedLoop needs from any
 %   controller:
@@ -18,9 +20,10 @@ function controller = createFuzzyController(config)
 
 arguments
     config (1,1) struct = fuzzyConfig()
+    actuatorSettings (1,1) struct = actuatorConfig()
 end
 
-fis = createPitchFIS(config);
+fis = createPitchFIS(config, actuatorSettings);
 
 controller.name = "fuzzy";
 controller.initialState = createFuzzyControllerState();

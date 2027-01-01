@@ -1,8 +1,10 @@
-function validatePidConfiguration(config)
+function validatePidConfiguration(config, actuatorSettings)
 %VALIDATEPIDCONFIGURATION Stop when a PID design value cannot be used.
 %   VALIDATEPIDCONFIGURATION(CONFIG) checks a structure in the format of
 %   pidConfig and returns nothing. createPidController calls it once, so the
 %   controller does not repeat the checks at every simulation step.
+%   VALIDATEPIDCONFIGURATION(CONFIG, ACTUATORSETTINGS) compares the limits with
+%   a changed copy of actuatorConfig.
 %
 %   It checks that
 %     - no value is missing,
@@ -13,6 +15,7 @@ function validatePidConfiguration(config)
 
 arguments
     config (1,1) struct
+    actuatorSettings (1,1) struct = actuatorConfig()
 end
 
 requireFields(config, ["gains", "gainStatus", "derivativeFilterTime", "outputLimitDeg", ...
@@ -40,7 +43,7 @@ end
 
 % A higher limit than the one of the actuator would hide from the anti-windup
 % logic that the blades cannot follow.
-highestPitchRateDeg = actuatorConfig().reference.maxPitchRateDeg;
+highestPitchRateDeg = actuatorSettings.reference.maxPitchRateDeg;
 if ~isNumber(config.outputLimitDeg) || ...
         ~(config.outputLimitDeg > 0 && config.outputLimitDeg <= highestPitchRateDeg)
     rejectValue("outputLimitDeg must be above zero and at most %g deg/s, " + ...

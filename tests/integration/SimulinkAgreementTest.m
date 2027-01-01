@@ -6,8 +6,8 @@ classdef SimulinkAgreementTest < matlab.unittest.TestCase
 
     properties (TestParameter)
         % The first one starts away from the reference, and the second one
-        % contains a sudden change.
-        scenario = {"constant_wind", "wind_step"}
+        % contains a sudden change. The third one combines jumps and ramps.
+        scenario = {"steady_state", "wind_step", "multiple_wind_changes"}
     end
 
     methods (TestClassSetup)

@@ -2,7 +2,7 @@
 
 This document defines what the finished project must do and how well it must do it. It also separates what exists today from what is only planned.
 
-**Current stage:** Milestone 07, PID baseline controller. Either the fuzzy or the PID controller regulates the turbine model in the same closed-loop simulation. Sensor effects, turbulent wind, performance metrics and the comparison do not exist yet.
+**Current stage:** Milestone 08, closed-loop simulation environment. Either the fuzzy or the PID controller regulates the turbine model in the same simulation. Every run has a complete description that can be stored and repeated. Sensor effects, turbulent wind, performance metrics and the comparison do not exist yet.
 
 ## 1. The problem in plain terms
 
@@ -45,11 +45,15 @@ It does this by *pitching* the blades, which means rotating each blade about its
 | F-13 | Show how the fuzzy system reacts to every combination of inputs | `experiments/fuzzy_rule_base` |
 | F-14 | Calculate a pitch-rate command from the rotor speed | `src/controllers/updateFuzzyController.m` |
 | F-15 | Simulate turbine, actuator and controller in a closed loop | `src/simulation/simulateClosedLoop.m`, `experiments/fuzzy_closed_loop` |
-| F-16 | Describe constant, step and ramp wind, and four ready scenarios | `src/simulation/createWindProfile.m`, `config/simulationConfig.m` |
+| F-16 | Describe constant, stepping, ramping and repeatedly changing wind, and five ready scenarios | `src/simulation/createWindProfile.m`, `config/simulationConfig.m` |
 | F-17 | Create a basic Simulink version of the closed loop | `models/buildClosedLoopModel.m` |
 | F-18 | Calculate a pitch-rate command with a PID controller, including anti-windup and a derivative filter | `config/pidConfig.m`, `src/controllers/updatePidController.m` |
 | F-19 | Choose the controller through the configuration | `src/controllers/createController.m`, `config/simulationConfig.m` |
 | F-20 | Derive PID gains from the turbine model and calculate their damping | `src/controllers/calculatePidGains.m`, `src/evaluation/calculateLoopDamping.m`, `experiments/pid_controller` |
+| F-21 | Describe a complete closed-loop experiment in one structure and run it | `src/simulation/createExperiment.m`, `src/simulation/simulateExperiment.m` |
+| F-22 | Store a simulation with its description, units and origin, without replacing earlier files | `src/simulation/saveSimulationResult.m`, `src/simulation/describeSignals.m` |
+| F-23 | Check the recorded signals, the physical laws and the numerical accuracy | `src/simulation/validateResults.m`, `src/evaluation/checkPhysicalConsistency.m`, `experiments/closed_loop_validation` |
+| F-24 | Measure the reaction to each wind change and draw figures with common axes | `src/evaluation/measureWindResponses.m`, `src/evaluation/plotClosedLoopResults.m` |
 
 ## 3. Functional requirements
 
@@ -88,7 +92,7 @@ Non-functional requirements describe the qualities the project must have.
 | ID | Quality | What it means here | Status |
 |---|---|---|---|
 | NFR-01 | Modular architecture | Each module has one responsibility and its own folder | Applied to all existing modules |
-| NFR-02 | Reproducible experiments | The same configuration and random seed give the same result | Applied: repeated runs are identical. Random seeds are not needed yet |
+| NFR-02 | Reproducible experiments | The same configuration and random seed give the same result | Applied: a stored experiment gives the identical result without any other setting. Random seeds are not needed yet |
 | NFR-03 | Configurable parameters | Values are changed in `config`, not inside algorithms | Applied to all existing modules |
 | NFR-04 | Testability | Calculations are functions with explicit inputs and outputs | Applied to existing code |
 | NFR-05 | Numerical consistency | One unit system, documented time steps, and matching MATLAB and Simulink results | Applied, and checked against Simulink |

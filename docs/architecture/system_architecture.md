@@ -35,6 +35,7 @@ The loop is what makes this a control problem. A controller output is not an ans
 
 | Component | Responsibility | Location |
 |---|---|---|
+| Experiment description (exists) | Collects wind, start values, time step and the settings of every part in one structure that can be stored and repeated | `src/simulation` |
 | Wind input (exists, without turbulence) | Supplies wind speed over time. The controller cannot influence it, so it is called a *disturbance* | `src/simulation` |
 | Turbine aerodynamic model (exists) | Converts wind speed, rotor speed and pitch angle into aerodynamic power and torque | `src/turbine` |
 | Rotor dynamics (exists) | Calculates how rotor speed changes when aerodynamic and generator torque are not balanced. Also provides electrical power | `src/turbine` |
@@ -67,12 +68,13 @@ experiments/fuzzy_system_design -> fis, turbine
 experiments/fuzzy_rule_base -> fis, turbine
 experiments/fuzzy_closed_loop -> simulation, controllers, evaluation, models
 experiments/pid_controller -> simulation, controllers, turbine, evaluation
+experiments/closed_loop_validation -> simulation, turbine, actuator, evaluation
 models -> turbine, actuator, fis, simulation
 ```
 
 - The turbine and actuator do not know which controller is running.
 - Controllers see only measurements, never the turbine's internal state.
-- Evaluation sees only recorded signals, so both controllers are described by the same code. `calculateLoopDamping` is an exception: it is a design tool for the PID gains and uses the turbine model instead of a simulation.
+- Evaluation sees only recorded signals, so both controllers are described by the same code. There are two exceptions: `checkPhysicalConsistency` also needs the parameters of turbine and actuator, and `calculateLoopDamping` is a design tool for the PID gains that uses the turbine model instead of a simulation.
 - `src/utilities` holds small helpers that any module may use. It depends on none of them.
 
 ## 4. How MATLAB and Simulink will coexist
@@ -115,7 +117,7 @@ The model needs a release with Simulink and Fuzzy Logic Toolbox. It has been tes
 
 - **What it does:** `config` holds values, and `src` holds behaviour.
 - **Why it is necessary:** a parameter used in several places must have a single source.
-- **Later use:** sensitivity experiments can change one value and pass it through the whole simulation.
+- **Later use:** sensitivity experiments can change one value and pass it through the whole simulation. `createExperiment` already accepts changed copies of every configuration.
 - **Alternative:** with numbers scattered through the code, the two controllers could end up running with different turbine parameters, which would invalidate the comparison.
 
 ### Check products by installation, not by licence

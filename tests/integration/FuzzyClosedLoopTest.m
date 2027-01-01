@@ -12,7 +12,7 @@ classdef FuzzyClosedLoopTest < matlab.unittest.TestCase
     end
 
     properties (TestParameter)
-        scenario = {"constant_wind", "wind_step", "wind_ramp", "wind_decrease"}
+        scenario = {"steady_state", "wind_step", "wind_ramp", "wind_decrease", "multiple_wind_changes"}
         windSpeed = {12, 18, 25}            % m/s
         initialSpeedRatio = {0.95, 1, 1.05} % rotor speed divided by rated speed
     end
@@ -131,10 +131,12 @@ classdef FuzzyClosedLoopTest < matlab.unittest.TestCase
 
         function documentedDeviationsAreReproduced(testCase)
             % Extreme speeds in rpm from docs/controller_design/
-            % fuzzy_controller_integration.md. A change of the rules, scaling
-            % or models must update the documents too.
-            expected = struct("constant_wind", [11.515 12.705], "wind_step", [11.640 12.427], ...
-                "wind_ramp", [12.062 12.152], "wind_decrease", [12.028 12.100]);
+            % fuzzy_controller_integration.md and docs/engineering/
+            % simulation_scenarios.md. A change of the rules, scaling or models
+            % must update the documents too.
+            expected = struct("steady_state", [11.515 12.705], "wind_step", [11.640 12.427], ...
+                "wind_ramp", [12.062 12.152], "wind_decrease", [12.028 12.100], ...
+                "multiple_wind_changes", [11.564 12.412]);
             for name = string(fieldnames(expected)).'
                 speed = testCase.Runs.(name).rotorSpeedRpm;
                 testCase.verifyEqual([min(speed), max(speed)], expected.(name), name, AbsTol=0.002);

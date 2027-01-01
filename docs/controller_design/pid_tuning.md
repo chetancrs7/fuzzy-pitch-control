@@ -108,7 +108,7 @@ More integral reduces the error while the wind rises, and it costs damping. Ki =
 
 ## 6. Observed behaviour
 
-### The four scenarios
+### The scenarios
 
 These scenarios were **not** used for tuning. In software terms, the wind changes of 1 m/s were the training data and the scenarios are the test data.
 
@@ -120,6 +120,8 @@ These scenarios were **not** used for tuning. In software terms, the wind change
 | Ramp from 20 to 13 m/s in 40 s | 12.184 rpm (+0.70 %) | 12.047 rpm (−0.44 %) | always | 4.978 to 5.035 MW |
 
 The commands stay between −0.43 and 3.58°/s, so neither the controller nor the actuator reaches a limit.
+
+A fifth scenario with several changes in a row was added later. [Simulation scenarios](../engineering/simulation_scenarios.md) describes it.
 
 ![Wind step](figures/closed_loop_wind_step_pid.png)
 
@@ -187,7 +189,7 @@ run("experiments/pid_controller/runAllPidExperiments.m")
 |---|---|
 | `runGainCalculation.m` | Steps 1 to 4 |
 | `runTuningSteps.m` | Steps 5 and 6, and the proportional part alone |
-| `runPidScenarios.m` | The four scenarios, with two figures each |
+| `runPidScenarios.m` | The five scenarios, with two figures each |
 | `runDerivativeFilterCheck.m` | Benefit and price of the filter |
 | `runAntiWindupCheck.m` | Large wind drops with and without protection |
 | `runPidRobustnessCheck.m` | Wind range, actuator lag and time step |

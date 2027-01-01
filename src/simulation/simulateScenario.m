@@ -12,7 +12,8 @@ function results = simulateScenario(scenario, controller, turbine, actuator)
 %     turbine    - Structure from getTurbineParameters.
 %     actuator   - Structure from getPitchActuatorParameters.
 %
-%   RESULTS is described in simulateClosedLoop.
+%   RESULTS is described in simulateClosedLoop. To change more than the models,
+%   or to store the run so that it can be repeated, use createExperiment.
 %
 %   Example:
 %     results = simulateScenario("wind_step", createController("pid"));
@@ -28,21 +29,8 @@ end
 if isstring(scenario)
     scenario = findScenario(scenario);
 end
-
 wind = createWindProfile(scenario.windType, scenario.windSpeeds, ...
     StartTime=scenario.startTime, RampDuration=scenario.rampDuration);
 results = simulateClosedLoop(turbine, actuator, controller, wind, scenario.duration, ...
     InitialRotorSpeed=scenario.initialSpeedRatio * turbine.ratedRotorSpeed);
-end
-
-function scenario = findScenario(name)
-%FINDSCENARIO Look up a scenario by its name.
-scenarios = simulationConfig().scenarios;
-isMatch = [scenarios.name] == name;
-if ~any(isMatch)
-    error("fuzzyPitch:simulateScenario:unknownScenario", ...
-        "There is no scenario called ""%s"". Available: %s.", ...
-        name, join([scenarios.name], ", "));
-end
-scenario = scenarios(isMatch);
 end

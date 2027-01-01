@@ -24,6 +24,8 @@ The main reason is that the two values describe different things. The report cal
 
 The torque follows every change of wind or pitch without delay. In reality the airflow through a large rotor needs several seconds to settle, and torque briefly overshoots after a quick pitch change. This model has no such overshoot.
 
+In a simulated gust from 14 to 16 m/s, the captured power therefore jumps from 5.3 to 8.0 MW within one instant. The rotor speed is less affected, because the heavy rotor smooths such peaks.
+
 ### Generator torque is constant
 
 NREL's baseline controller holds power constant instead, which makes the rotor speed harder to control. Constant torque also makes no sense far below rated speed: in weak wind the model brakes the rotor until the simulation stops at the edge of the table. **Use the model only near and above rated wind speed.**
@@ -58,7 +60,7 @@ Real wind differs between the top and bottom of a 126 m rotor, and gusts often h
 - `ode45` controls its error only approximately. A test repeats a simulation with ten times smaller steps, and the rotor speed changes by less than 0.001 rpm.
 - Exact wind steps are not smooth, so the solver needs many small steps around them. The result is still accurate.
 - Changes in the wind much shorter than 0.1 s could be missed.
-- The closed loop uses its own fixed-step calculation, because a controller works at fixed moments. See [simulation methodology](simulation_methodology.md).
+- The closed loop uses its own fixed-step calculation, because a controller works at fixed moments. [Simulation validation](simulation_validation.md) shows its accuracy.
 
 ## 6. Comparison with OpenFAST
 

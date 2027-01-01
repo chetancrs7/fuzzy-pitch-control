@@ -1,7 +1,9 @@
-function controller = createPidController(config)
+function controller = createPidController(config, actuatorSettings)
 %CREATEPIDCONTROLLER PID pitch controller, ready for a simulation.
 %   CONTROLLER = CREATEPIDCONTROLLER() uses the values from pidConfig.
 %   CONTROLLER = CREATEPIDCONTROLLER(CONFIG) uses a changed copy of them.
+%   CONTROLLER = CREATEPIDCONTROLLER(CONFIG, ACTUATORSETTINGS) checks the limits
+%   against a changed copy of actuatorConfig.
 %
 %   CONTROLLER has the fields that simulateClosedLoop needs from any
 %   controller:
@@ -18,9 +20,10 @@ function controller = createPidController(config)
 
 arguments
     config (1,1) struct = pidConfig()
+    actuatorSettings (1,1) struct = actuatorConfig()
 end
 
-validatePidConfiguration(config);
+validatePidConfiguration(config, actuatorSettings);
 
 controller.name = "pid";
 controller.initialState = createPidControllerState(config);

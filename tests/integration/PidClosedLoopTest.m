@@ -12,7 +12,7 @@ classdef PidClosedLoopTest < matlab.unittest.TestCase
     end
 
     properties (TestParameter)
-        scenario = {"constant_wind", "wind_step", "wind_ramp", "wind_decrease"}
+        scenario = {"steady_state", "wind_step", "wind_ramp", "wind_decrease", "multiple_wind_changes"}
         windSpeed = {12, 18, 25}            % m/s
         initialSpeedRatio = {0.95, 1, 1.05} % rotor speed divided by rated speed
     end
@@ -145,10 +145,12 @@ classdef PidClosedLoopTest < matlab.unittest.TestCase
         end
 
         function documentedDeviationsAreReproduced(testCase)
-            % Extreme speeds in rpm from docs/controller_design/pid_tuning.md. A
-            % change of the gains or models must update the document too.
-            expected = struct("constant_wind", [12.053 12.705], "wind_step", [12.060 12.466], ...
-                "wind_ramp", [12.046 12.205], "wind_decrease", [12.047 12.184]);
+            % Extreme speeds in rpm from docs/controller_design/pid_tuning.md and
+            % docs/engineering/simulation_scenarios.md. A change of the gains or
+            % models must update the documents too.
+            expected = struct("steady_state", [12.053 12.705], "wind_step", [12.060 12.466], ...
+                "wind_ramp", [12.046 12.205], "wind_decrease", [12.047 12.184], ...
+                "multiple_wind_changes", [11.756 12.446]);
             for name = string(fieldnames(expected)).'
                 speed = testCase.Runs.(name).rotorSpeedRpm;
                 testCase.verifyEqual([min(speed), max(speed)], expected.(name), name, AbsTol=0.002);

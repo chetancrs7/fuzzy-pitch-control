@@ -1,8 +1,10 @@
-function validateFuzzyConfiguration(config)
+function validateFuzzyConfiguration(config, actuatorSettings)
 %VALIDATEFUZZYCONFIGURATION Stop when a fuzzy design value cannot be used.
 %   VALIDATEFUZZYCONFIGURATION(CONFIG) checks a structure in the format of
 %   fuzzyConfig and returns nothing. It needs no toolbox. Call it once after
 %   changing a value and not at every simulation step.
+%   VALIDATEFUZZYCONFIGURATION(CONFIG, ACTUATORSETTINGS) compares the output
+%   scale with a changed copy of actuatorConfig.
 %
 %   It checks that
 %     - no value is missing,
@@ -17,6 +19,7 @@ function validateFuzzyConfiguration(config)
 
 arguments
     config (1,1) struct
+    actuatorSettings (1,1) struct = actuatorConfig()
 end
 
 requireFields(config, ["systemName", "inference", "variables", "rules", "scaling"], "config");
@@ -28,7 +31,7 @@ for name = variableNames
     checkVariable(config.variables.(name), "variables." + name);
 end
 checkRules(config.rules, config.variables);
-checkScaling(config.scaling);
+checkScaling(config.scaling, actuatorSettings);
 end
 
 function checkInference(inference)
@@ -126,7 +129,7 @@ if ~isnumeric(weights) || ~isreal(weights) || ...
 end
 end
 
-function checkScaling(scaling)
+function checkScaling(scaling, actuatorSettings)
 %CHECKSCALING Check the constants that connect to physical values.
 names = ["maxSpeedError", "maxSpeedErrorRate", "pitchRateScaleDeg"];
 requireFields(scaling, names, "scaling");
@@ -137,7 +140,7 @@ for name = names
     end
 end
 
-highestPitchRateDeg = actuatorConfig().reference.maxPitchRateDeg;
+highestPitchRateDeg = actuatorSettings.reference.maxPitchRateDeg;
 if scaling.pitchRateScaleDeg > highestPitchRateDeg
     rejectValue("scaling.pitchRateScaleDeg must not exceed the actuator limit of %g deg/s.", ...
         highestPitchRateDeg);
