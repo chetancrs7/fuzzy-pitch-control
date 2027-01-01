@@ -70,7 +70,7 @@ With 0.05, a sudden change of 1 m/s uses about half of the range, and a change o
 
 - **Comparable inputs.** An error of 0.1 rad/s and an error rate of 0.03 rad/s² are hard to compare. "0.8 of the range" and "0.6 of the range" are easy to compare.
 - **Reusable words.** The membership functions and rules do not depend on this turbine. Another turbine needs new constants only.
-- **Simple tuning.** Each constant has one clear effect.
+- **Simple tuning.** Each constant has one clear meaning. Their effects on the closed loop do depend on each other, as [fuzzy tuning by search](fuzzy_optimisation.md) shows.
 - **A safe range.** A FIS is only defined within its range. Clipping guarantees that it never receives anything else.
 
 Output scaling is the reverse step. The FIS returns a number without a unit, such as 0.25. The actuator needs degrees per second: 0.25 × 8 = 2°/s.

@@ -12,7 +12,8 @@ This document explains how the PID gains were found, how the turbine behaves wit
 |---|---|---|---|---|
 | Initial test gains | 20 | 1.0 | 32 | Calculated for 18 m/s, used for development |
 | **Tuned gains** | **34** | **1.8** | **67** | **In use**, `gainStatus = "tuned"` |
-| Final validated gains | – | – | – | **Do not exist yet.** First tests with noise and turbulence exist, but the gains were not adapted |
+| Gains from a search with noise and turbulence | 37 | 1.9 | 56 | Better with a noisy sensor and worse with an exact one. With a filter time of 0.26 s instead of 0.1 s. Not the default, see [PID tuning by search](pid_optimisation.md) |
+| Final validated gains | – | – | – | **Do not exist.** All checks use the same turbine model |
 
 *(Units: °/s per rad/s, °/s per rad, °/s per rad/s²)*
 
@@ -165,19 +166,19 @@ For P alone at 18 m/s, `calculateLoopDamping` predicts a damping of 0.09. The sw
 
 ## 7. Limitations
 
-- **Not optimal.** The procedure compares a few designs along one line. It does not search all combinations.
+- **Not optimal.** The procedure compares a few designs along one line. A [later search](pid_optimisation.md) examined more combinations.
 - **Tuned without noise and turbulence.** The derivative gain of 67 is high. The [experiments with a noisy sensor](../engineering/sensor_measurement_modelling.md) show the price: the command is often at its limit.
 - **One set of gains for every wind speed.** The damping ranges from 0.41 at 12 m/s to 0.83 at 15 m/s.
 - **Extreme wind changes are not covered by the calculation.** It ignores all limits.
 - **No loads.** More blade movement means more wear, and this model cannot measure it.
-- **The fuzzy rules have not been tuned yet.** This PID controller has received more tuning effort than the fuzzy controller. A later comparison must mention this or balance it.
+- **Different tuning effort.** These gains were calculated for this turbine, and the original fuzzy controller was not tuned. The [tuned versions](optimisation_methodology.md) of both controllers come from the same kind of search.
 
 ## 8. Future tuning opportunities
 
 1. **Gain scheduling:** reduce the gains as the pitch angle grows, as NREL does. This addresses the main weakness, the different effect of pitch. It is proposed as a second baseline (P-03 in the [assumptions](../engineering/assumptions.md)).
-2. **Filter time and derivative gain** together, once sensor noise is simulated.
+2. **Filter time and derivative gain** together, with sensor noise. Done in [PID tuning by search](pid_optimisation.md).
 3. **A faster integral** for a shorter last part, in exchange for more overshoot.
-4. **A systematic search** with a clearly defined goal, which weighs speed error against blade movement.
+4. **A systematic search** with a clearly defined goal, which weighs speed error against blade movement. Done, see point 2.
 
 ## 9. Reproduce the results
 

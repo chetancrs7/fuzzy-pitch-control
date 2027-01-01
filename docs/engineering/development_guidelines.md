@@ -74,6 +74,7 @@ Comments in the code explain *why* something is done. Equations and parameters n
 - Every physical value has a unit and a source in a comment next to it.
 - Algorithms receive the configuration as an input. They do not contain unexplained numbers.
 - An experiment changes a copy of the configuration, never the shared defaults.
+- Tuned parameters have their own functions, such as `tunedPidConfig`. They never overwrite the original values, and they name the search that produced them.
 
 ## 7. Testing
 
@@ -117,9 +118,10 @@ Do not use `rng("shuffle")` in experiments. For a controller comparison, generat
 | Metric tables | `results/tables` |
 | Closed-loop simulations | `results/simulations/<scenario>`, written by `saveSimulationResult` |
 | Data of other figures | `results/simulations`, written by `saveExperimentOutput` |
+| Parameter searches | `results/optimisation/<study>`, written by `saveStudy` |
 
 - Name files `<experiment>_<content>_<controller>`, for example `wind_step_rotor_speed_fuzzy.png`. Use `comparison` instead of a controller name when both are shown.
-- Closed-loop simulations are named `<scenario>_<controller>_<date>_<time>.mat` and never replaced. Figures and their data are replaced, because they can be drawn again.
+- Closed-loop simulations are named `<scenario>_<controller>_<date>_<time>.mat` and never replaced. The same applies to parameter searches. Figures and their data are replaced, because they can be drawn again.
 - Use the common axes of `plotClosedLoopResults` for figures that will be compared by eye.
 - Every axis has a label with a unit. Every figure with more than one line has a legend.
 - Export with `exportgraphics`. Use PNG for documents and PDF for print.
@@ -135,6 +137,7 @@ Do not use `rng("shuffle")` in experiments. For a controller comparison, generat
 | Prefix | Use |
 |---|---|
 | `feat/` | New functionality |
+| `experiment/` | Experiments and studies, such as a parameter search |
 | `fix/` | Bug fixes |
 | `docs/` | Documentation only |
 | `chore/` | Structure, setup and maintenance |

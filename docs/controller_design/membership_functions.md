@@ -2,7 +2,7 @@
 
 A membership function defines a word in numbers. For every possible value, it gives a degree from 0 ("the word does not fit") to 1 ("the word fits completely").
 
-All values are defined in `config/fuzzyConfig.m`. They are **first estimates chosen for clarity**, not optimised values. [Fuzzy system design](fuzzy_system_design.md) explains the system as a whole.
+All values are defined in `config/fuzzyConfig.m`. They are **first estimates chosen for clarity**, not optimised values. [Fuzzy tuning by search](fuzzy_optimisation.md) shows other shapes that a search found, and why they are not the default. [Fuzzy system design](fuzzy_system_design.md) explains the system as a whole.
 
 ## 1. Inputs
 
