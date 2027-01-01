@@ -124,7 +124,8 @@ classdef TurbineParametersTest < matlab.unittest.TestCase
         function damagedTableFilesAreRejected(testCase)
             folder = testCase.applyFixture( ...
                 matlab.unittest.fixtures.TemporaryFolderFixture).Folder;
-            original = readlines(testCase.Config.aerodynamics.tableFile);
+            projectRoot = fileparts(fileparts(fileparts(mfilename('fullpath'))));
+            original = readlines(fullfile(projectRoot, testCase.Config.aerodynamics.tableFile));
 
             shortFile = fullfile(folder, "short.txt");
             firstRow = find(startsWith(strip(original), "0.006673"), 1);

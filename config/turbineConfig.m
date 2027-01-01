@@ -58,9 +58,9 @@ reference.generatorEfficiency = 0.944;         % electrical / mechanical power, 
 assumed.rotorDamping = 0;                      % N*m*s/rad, low-speed shaft
 
 % --- Power coefficient table ---
-projectRoot = string(fileparts(fileparts(mfilename('fullpath'))));
-aerodynamics.tableFile = fullfile(projectRoot, "data", "raw", "nrel5mw", ...
-    "Cp_Ct_Cq.NREL5MW.txt");
+% The path starts at the project folder, so that a saved configuration also
+% works on another computer.
+aerodynamics.tableFile = "data/raw/nrel5mw/Cp_Ct_Cq.NREL5MW.txt";
 aerodynamics.interpolationMethod = "makima";   % smooth, without the overshoot of a spline
 
 % --- Numerical settings ---

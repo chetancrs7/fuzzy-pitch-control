@@ -6,6 +6,8 @@ function performance = readPowerCoefficientTable(filePath)
 %     powerCoefficient - Matrix (-) with one row per tip-speed ratio and one
 %                        column per pitch angle.
 %
+%   FILEPATH can be a complete path or one that starts at the project folder.
+%
 %   The file also contains thrust and torque coefficients. The model needs
 %   neither, because torque follows from the power coefficient.
 
@@ -13,7 +15,10 @@ arguments
     filePath (1,1) string
 end
 
-if ~isfile(filePath)
+projectFile = fullfile(fileparts(fileparts(fileparts(mfilename('fullpath')))), filePath);
+if isfile(projectFile)
+    filePath = projectFile;
+elseif ~isfile(filePath)
     error("fuzzyPitch:readPowerCoefficientTable:fileNotFound", ...
         "Cannot find the rotor performance file %s.", filePath);
 end
