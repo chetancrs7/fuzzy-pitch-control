@@ -31,6 +31,8 @@ if isstring(scenario)
 end
 wind = createWindProfile(scenario.windType, scenario.windSpeeds, ...
     StartTime=scenario.startTime, RampDuration=scenario.rampDuration);
+wind = addTurbulence(wind, scenario.turbulence, turbine.rotorRadius, scenario.duration);
 results = simulateClosedLoop(turbine, actuator, controller, wind, scenario.duration, ...
-    InitialRotorSpeed=scenario.initialSpeedRatio * turbine.ratedRotorSpeed);
+    InitialRotorSpeed=scenario.initialSpeedRatio * turbine.ratedRotorSpeed, ...
+    Sensor=createSpeedSensor(scenario.sensor, scenario.duration));
 end

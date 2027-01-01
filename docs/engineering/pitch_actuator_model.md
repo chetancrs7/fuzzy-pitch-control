@@ -243,7 +243,7 @@ The [closed-loop architecture](../architecture/closed_loop_architecture.md) expl
 - **No forces.** Wind loads on the blades, friction and play in the gears are not modelled. The model cannot show whether the motor is strong enough.
 - **Sudden stop at an angle limit.** A real actuator slows down before the end of its range.
 - **The two models have different ranges.** The actuator can reach 90°, but the power coefficient table ends at 30°. Beyond that, the turbine model stops with an error. An artificial actuator limit of 30° was rejected, because it would hide a controller that reacts far too strongly. The steady pitch angle at 25 m/s is 23°, so sensible controllers should stay within the table.
-- **No filters.** The speed measurement will be filtered once for both controllers (P-04 in the [assumptions](assumptions.md)). A second filter in the actuator would only add delay.
+- **No filters.** The speed measurement can be filtered once for both controllers (P-04 in the [assumptions](assumptions.md)). A second filter in the actuator would only add delay.
 - **Time steps longer than the time constant** can miss a short contact with an angle limit within one step. The angle still never exceeds the limit at the end of a step.
 
 ## 12. How the model maps to Simulink

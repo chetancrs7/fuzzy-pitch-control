@@ -38,5 +38,13 @@ classdef SimulinkAgreementTest < matlab.unittest.TestCase
             testCase.verifyEqual(output.yout(:, 2), results.pitchRateCommandDeg, AbsTol=2e-3);
             testCase.verifyEqual(rad2deg(output.yout(:, 3)), results.pitchAngleDeg, AbsTol=3e-4);
         end
+
+        function disturbancesAreRejected(testCase)
+            % Ignoring them would give a wrong result without any warning.
+            for name = ["turbulent_wind", "sensor_noise", "positive_bias", "sensor_filter"]
+                testCase.verifyError(@() buildClosedLoopModel(findScenario(name)), ...
+                    "fuzzyPitch:buildClosedLoopModel:unsupportedDisturbance", name);
+            end
+        end
     end
 end

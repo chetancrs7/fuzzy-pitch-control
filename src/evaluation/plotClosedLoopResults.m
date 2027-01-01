@@ -25,7 +25,7 @@ xlabel(layout, "Time (s)", "FontSize", 10);
 
 % The last two inputs are the common limits and the smallest fitted range.
 time = results.time;
-drawPanel = @(signals, panelTitle, label, commonLimits, smallestRange) drawSignals( ...
+drawPanel = @(signals, panelTitle, label, commonLimits, smallestRange) drawSignalPanel( ...
     layout, time, signals, panelTitle, label, commonLimits, smallestRange, options.AxisLimits);
 referenceStyle = {"--", "Color", [0.4 0.4 0.4], "LineWidth", 1.25};
 showLegend = @(axesHandle, names) legend(axesHandle, names, "Location", "best", "Box", "off");
@@ -59,32 +59,4 @@ axesHandle = drawPanel(results.electricalPower * 1e-6, ...
 ratedPower = getTurbineParameters().ratedElectricalPower * 1e-6;
 plot(axesHandle, time([1 end]), ratedPower * [1 1], referenceStyle{:});
 showLegend(axesHandle, ["Generated", "Rated"]);
-end
-
-function axesHandle = drawSignals(layout, time, signals, panelTitle, label, ...
-    commonLimits, smallestRange, axisLimits)
-%DRAWSIGNALS Plot one or more signals over time in their own panel.
-axesHandle = nexttile(layout);
-applyPlotStyle(axesHandle);
-lines = plot(axesHandle, time, signals, "LineWidth", 1.75);
-set(lines(2:end), "LineWidth", 1.25);
-title(axesHandle, panelTitle, "FontSize", 10, "FontWeight", "normal");
-ylabel(axesHandle, label);
-xlim(axesHandle, time([1 end]));
-
-lowest = min(signals, [], "all");
-highest = max(signals, [], "all");
-margin = 0.05 * (highest - lowest);
-limits = commonLimits;
-if axisLimits == "fitted"
-    % The smallest range keeps the axis from magnifying tiny changes.
-    limits = (highest + lowest) / 2 + smallestRange / 2 * [-1 1];
-end
-if lowest < limits(1) || axisLimits == "fitted"
-    limits(1) = min(limits(1), lowest - margin);
-end
-if highest > limits(2) || axisLimits == "fitted"
-    limits(2) = max(limits(2), highest + margin);
-end
-ylim(axesHandle, limits);
 end

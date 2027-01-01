@@ -32,7 +32,7 @@ NREL's baseline controller holds power constant instead, which makes the rotor s
 
 ### One wind speed for the whole rotor
 
-Real wind differs between the top and bottom of a 126 m rotor, and gusts often hit only part of it. Applying the full variation of a wind measured at one point to the entire rotor exaggerates its effect. This must be considered when turbulent wind is added.
+Real wind differs between the top and bottom of a 126 m rotor, and gusts often hit only part of it. Applying the full variation of a wind measured at one point to the entire rotor exaggerates its effect. Turbulent wind is therefore averaged over the rotor disc before it reaches the model. [Wind disturbances](wind_disturbance_modelling.md) explains the method and what it leaves out.
 
 ## 2. Aerodynamics
 

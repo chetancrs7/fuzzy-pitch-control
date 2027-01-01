@@ -51,6 +51,8 @@ fprintf("  run(""experiments/fuzzy_closed_loop/runAllClosedLoopExperiments.m"")\
 fprintf("  run(""experiments/pid_controller/runAllPidExperiments.m"")\n");
 fprintf("Run every scenario with both controllers, and check the simulation itself:\n");
 fprintf("  run(""experiments/closed_loop_validation/runAllValidationExperiments.m"")\n");
+fprintf("Run both controllers with turbulent wind and an inexact speed sensor:\n");
+fprintf("  run(""experiments/runAllDisturbanceExperiments.m"")\n");
 fprintf("The experiments of the single parts are:\n");
 fprintf("  run(""experiments/turbine_verification/runAllTurbineExperiments.m"")\n");
 fprintf("  run(""experiments/actuator_verification/runAllActuatorExperiments.m"")\n");

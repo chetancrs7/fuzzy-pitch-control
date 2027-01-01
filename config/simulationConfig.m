@@ -18,7 +18,10 @@ function config = simulationConfig()
 %       rampDuration      - Length of each change (s), not used by a step.
 %       duration          - Simulated time (s).
 %       initialSpeedRatio - Initial rotor speed divided by rated speed (-).
-%   NaN marks a value that the type of wind does not use.
+%       turbulence        - Structure from disturbanceConfig, switched off.
+%       sensor            - Structure from disturbanceConfig, switched off.
+%   NaN marks a value that the type of wind does not use. experimentConfig
+%   contains the experiments with turbulence and sensor errors.
 %
 %   Every scenario stays above the rated wind speed of 11.4 m/s. The reasons
 %   for the values are in docs/engineering/simulation_scenarios.md.
@@ -70,7 +73,8 @@ config.scenarios = [steadyState, windStep, windRamp, windDecrease, multipleChang
 end
 
 function scenario = describeScenario(name, title)
-%DESCRIBESCENARIO Scenario that starts at rated speed, to be completed.
+%DESCRIBESCENARIO Undisturbed scenario that starts at rated speed, to be completed.
 scenario = struct("name", name, "title", title, "windType", "", "windSpeeds", [], ...
-    "startTime", NaN, "rampDuration", NaN, "duration", NaN, "initialSpeedRatio", 1);
+    "startTime", NaN, "rampDuration", NaN, "duration", NaN, "initialSpeedRatio", 1, ...
+    "turbulence", disturbanceConfig().turbulence, "sensor", disturbanceConfig().sensor);
 end

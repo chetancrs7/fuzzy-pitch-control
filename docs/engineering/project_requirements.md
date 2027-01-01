@@ -2,7 +2,7 @@
 
 This document defines what the finished project must do and how well it must do it. It also separates what exists today from what is only planned.
 
-**Current stage:** Milestone 08, closed-loop simulation environment. Either the fuzzy or the PID controller regulates the turbine model in the same simulation. Every run has a complete description that can be stored and repeated. Sensor effects, turbulent wind, performance metrics and the comparison do not exist yet.
+**Current stage:** Milestone 09, experiments with wind and sensor disturbances. Either the fuzzy or the PID controller regulates the turbine model in the same simulation. The wind can be turbulent, and the speed sensor can be noisy, wrong and filtered. Every run has a complete description that can be stored and repeated. Performance metrics and the formal comparison do not exist yet.
 
 ## 1. The problem in plain terms
 
@@ -54,6 +54,9 @@ It does this by *pitching* the blades, which means rotating each blade about its
 | F-22 | Store a simulation with its description, units and origin, without replacing earlier files | `src/simulation/saveSimulationResult.m`, `src/simulation/describeSignals.m` |
 | F-23 | Check the recorded signals, the physical laws and the numerical accuracy | `src/simulation/validateResults.m`, `src/evaluation/checkPhysicalConsistency.m`, `experiments/closed_loop_validation` |
 | F-24 | Measure the reaction to each wind change and draw figures with common axes | `src/evaluation/measureWindResponses.m`, `src/evaluation/plotClosedLoopResults.m` |
+| F-25 | Generate repeatable turbulent wind with a Kaimal spectrum, averaged over the rotor | `src/simulation/generateTurbulence.m`, `src/simulation/addTurbulence.m` |
+| F-26 | Measure the rotor speed with noise, bias and an optional filter | `src/simulation/createSpeedSensor.m`, `src/simulation/updateSpeedSensor.m` |
+| F-27 | Run, store, draw and describe the seven disturbance experiments with both controllers | `config/experimentConfig.m`, `src/experiments`, `src/evaluation/plotDisturbanceResults.m`, `src/evaluation/summarizeSimulation.m` |
 
 ## 3. Functional requirements
 
@@ -68,9 +71,9 @@ Functional requirements describe what the system must do. The *Status* column sh
 | FR-05 | Calculate generated electrical power | `src/turbine` | Drivetrain and generator assumptions are documented and tested | **Done** |
 | FR-06 | Model blade pitch behaviour, including angle limits, rate limits and response lag | `src/actuator` | Tests show that the blade angle and rate never exceed their limits | **Done** |
 | FR-07 | Control pitch with a Type-1 Mamdani fuzzy inference system | `src/fis`, `src/controllers` | Every rule is tested and the controller closes the loop | **Done**, with known weaknesses |
-| FR-08 | Provide a PID baseline with anti-windup | `src/controllers` | It closes the loop on the same plant and actuator as the fuzzy controller | **Done**. Its gains are tuned, but not tested with noise or turbulence |
-| FR-09 | Support steady, step, ramp and turbulent wind profiles | `src/simulation` | Each profile is configurable and repeatable | In progress: turbulent wind is missing |
-| FR-10 | Support measurement noise, bias, delay and disturbances | `src/simulation` | Each effect can be switched on independently and repeated exactly | Planned |
+| FR-08 | Provide a PID baseline with anti-windup | `src/controllers` | It closes the loop on the same plant and actuator as the fuzzy controller | **Done**. Its gains are tuned, but not for noise |
+| FR-09 | Support steady, step, ramp and turbulent wind profiles | `src/simulation` | Each profile is configurable and repeatable | **Done**, with a simplified turbulence model |
+| FR-10 | Support measurement noise, bias, delay and disturbances | `src/simulation` | Each effect can be switched on independently and repeated exactly | **Done** for noise, bias and filter. A fixed measurement delay is missing |
 | FR-11 | Calculate performance metrics | `src/evaluation` | Each metric is tested on a signal with a known answer | Planned |
 | FR-12 | Compare the controllers under identical conditions | `src/evaluation`, `experiments` | Both controllers receive the same wind, noise, plant and actuator | Planned |
 | FR-13 | Provide a Simulink version of the closed loop | `models` | It agrees with the MATLAB simulation within a documented tolerance | In progress: basic version with the fuzzy controller agrees, no sensor effects or PID controller |

@@ -2,6 +2,8 @@
 
 Five wind situations test the closed loop. Each one asks a different question. Both controllers run all five with the same turbine, actuator, wind, start values, duration and time step.
 
+> Experiments with turbulent wind and sensor errors are described in the [experiment framework](experiment_framework.md).
+
 > **The tables describe behaviour. They do not rate the controllers.** The fuzzy rules have not been tuned yet and the PID gains have, there is no noise, and each scenario is only one example. A formal comparison belongs to Milestone 11.
 
 ## 1. Overview

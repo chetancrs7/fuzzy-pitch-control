@@ -6,8 +6,9 @@ function experiment = createExperiment(scenario, controllerType, options)
 %   "pid". Everything else is the same for both.
 %
 %   Inputs:
-%     scenario       - Name of a scenario in simulationConfig, or a changed copy
-%                      from findScenario.
+%     scenario       - Name of a scenario in simulationConfig or experimentConfig,
+%                      or a changed copy from findScenario. It also contains the
+%                      turbulence of the wind and the errors of the speed sensor.
 %     controllerType - Upper and lower case make no difference.
 %
 %   Optional name-value inputs, which replace the project values:
@@ -59,13 +60,24 @@ turbine = getTurbineParameters(options.TurbineConfig);
 experiment.name = scenario.name;
 experiment.title = scenario.title;
 experiment.wind = struct("type", scenario.windType, "windSpeeds", scenario.windSpeeds, ...
-    "startTime", scenario.startTime, "rampDuration", scenario.rampDuration);
+    "startTime", scenario.startTime, "rampDuration", scenario.rampDuration, ...
+    "turbulence", scenario.turbulence);
+experiment.sensor = scenario.sensor;
 experiment.duration = scenario.duration;
+if isfield(options, "Duration")
+    experiment.duration = options.Duration;
+end
 experiment.timeStep = options.TimeStep;
 experiment.referenceRotorSpeed = turbine.ratedRotorSpeed;
 experiment.initialRotorSpeed = scenario.initialSpeedRatio * turbine.ratedRotorSpeed;
 if ~isfield(options, "InitialPitchAngle")
-    options.InitialPitchAngle = findSteadyPitchAngle(turbine, scenario.windSpeeds(1));
+    initialWindSpeed = scenario.windSpeeds(1);
+    validateTurbulenceConfiguration(scenario.turbulence);
+    if scenario.turbulence.isEnabled
+        wind = createExperimentWind(experiment.wind, turbine.rotorRadius, experiment.duration);
+        initialWindSpeed = wind.valueAt(0);
+    end
+    options.InitialPitchAngle = findSteadyPitchAngle(turbine, initialWindSpeed);
 end
 experiment.initialPitchAngle = options.InitialPitchAngle;
 experiment.controllerType = lower(controllerType);
@@ -76,9 +88,6 @@ experiment.controllerConfig = options.ControllerConfig;
 experiment.actuatorConfig = options.ActuatorConfig;
 experiment.turbineConfig = options.TurbineConfig;
 
-if isfield(options, "Duration")
-    experiment.duration = options.Duration;
-end
 if isfield(options, "ReferenceRotorSpeed")
     experiment.referenceRotorSpeed = options.ReferenceRotorSpeed;
 end
