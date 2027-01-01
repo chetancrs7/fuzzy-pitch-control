@@ -61,10 +61,10 @@ With 0.05, a sudden change of 1 m/s uses about half of the range, and a change o
 
 8°/s is the fastest movement of the [pitch actuator](../engineering/pitch_actuator_model.md). A larger scale would request rates that the actuator cannot deliver, so `validateFuzzyConfiguration` rejects it. A smaller scale is allowed.
 
-**Two things to remember for the closed loop:**
+**Two consequences for the closed loop:**
 
 - **The fuzzy system cannot use the full 8°/s.** With centroid defuzzification, "Increase Fast" gives about 0.79 at most, which is **6.3°/s**.
-- **The scale may be too strong.** For an error of 10 % that does not change, NREL's controller turns the blades by 5.7°/s at a pitch angle of 0°, by 3.5°/s at 3.8° and by only 1.2°/s at 23.5°. It reacts more gently at large angles, because pitch has more effect there. The fuzzy system has no such adjustment. If the closed loop oscillates in strong wind, this scale is the first value to reduce.
+- **The scale may be too strong.** For an error of 10 % that does not change, NREL's controller turns the blades by 5.7°/s at a pitch angle of 0°, by 3.5°/s at 3.8° and by only 1.2°/s at 23.5°. It reacts more gently at large angles, because pitch has more effect there. The fuzzy system has no such adjustment. In the [closed loop](fuzzy_controller_integration.md), the rotor speed still settles at 25 m/s, so the scale was kept.
 
 ## 3. Why normalise at all
 
@@ -88,7 +88,7 @@ error rate = rotor acceleration − change of the reference
 - **They differ when the reference changes**, for example when an operator lowers the target speed. A rotor at constant speed then has zero acceleration, but its error is rising.
 - **They have different sources.** The acceleration follows from the torques on the rotor, which the simulation knows exactly. A controller sees only the measured speed and must estimate the rate from its change. That estimate contains noise and arrives slightly late.
 
-The normalisation function therefore takes the error rate as an input and does not calculate it. The calculation, including the filter (P-04 in the [assumptions](../engineering/assumptions.md)), belongs to the closed-loop simulation and will be the same for both controllers.
+The normalisation function therefore takes the error rate as an input and does not calculate it. `updateFuzzyController` calculates it from two measurements. A filter (P-04 in the [assumptions](../engineering/assumptions.md)) will be needed once the measurement contains noise.
 
 ## 5. What is clipped and what is rejected
 

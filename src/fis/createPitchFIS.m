@@ -15,7 +15,7 @@ function fis = createPitchFIS(config)
 %     commandNorm = evalfis(fis, [0.5 0]);    % [speed error, error rate]
 %     commandDeg = scalePitchRateOutput(fuzzyConfig(), commandNorm);
 %
-%   The rules have been checked one by one, but not in a closed loop.
+%   createFuzzyController uses this system in the closed loop.
 
 arguments
     config (1,1) struct = fuzzyConfig()

@@ -2,7 +2,7 @@
 
 This document defines what the finished project must do and how well it must do it. It also separates what exists today from what is only planned.
 
-**Current stage:** Milestone 05, fuzzy rule base. The turbine model, the actuator model and the fuzzy system with its rules exist. The PID controller and the closed-loop simulation do not.
+**Current stage:** Milestone 06, fuzzy controller integration. The fuzzy controller regulates the turbine model in a closed-loop simulation. The PID controller, sensor effects, turbulent wind and performance metrics do not exist yet.
 
 ## 1. The problem in plain terms
 
@@ -43,26 +43,30 @@ It does this by *pitching* the blades, which means rotating each blade about its
 | F-11 | Build the fuzzy system with its variables, membership functions and nine rules | `config/fuzzyConfig.m`, `src/fis/createPitchFIS.m`, `src/fis/addPitchRules.m` |
 | F-12 | Convert physical values to normalised fuzzy inputs, and the output to a pitch rate | `src/fis/normalizeFuzzyInputs.m`, `src/fis/scalePitchRateOutput.m` |
 | F-13 | Show how the fuzzy system reacts to every combination of inputs | `experiments/fuzzy_rule_base` |
+| F-14 | Calculate a pitch-rate command from the rotor speed | `src/controllers/updateFuzzyController.m` |
+| F-15 | Simulate turbine, actuator and controller in a closed loop | `src/simulation/simulateClosedLoop.m`, `experiments/fuzzy_closed_loop` |
+| F-16 | Describe constant, step and ramp wind, and four ready scenarios | `src/simulation/createWindProfile.m`, `config/simulationConfig.m` |
+| F-17 | Create a basic Simulink version of the closed loop | `models/buildClosedLoopModel.m` |
 
 ## 3. Functional requirements
 
-Functional requirements describe what the system must do. The turbine and pitch actuator models are implemented, and the fuzzy system is partly implemented. Everything else is planned.
+Functional requirements describe what the system must do. The *Status* column shows what is implemented.
 
 | ID | The system must | Location | Done when | Status |
 |---|---|---|---|---|
 | FR-01 | Model a variable-speed wind turbine based on the NREL 5-MW reference turbine | `src/turbine` | Steady-state results agree with published reference values within a documented tolerance | **Done** |
-| FR-02 | Simulate above-rated wind conditions | `src/simulation` | A closed-loop run covers the chosen above-rated wind range | Planned |
+| FR-02 | Simulate above-rated wind conditions | `src/simulation` | A closed-loop run covers the chosen above-rated wind range | **Done** for 12 to 25 m/s |
 | FR-03 | Calculate aerodynamic power and torque | `src/turbine` | Unit tests confirm the calculations against independently known values | **Done** |
 | FR-04 | Model rotor speed dynamics | `src/turbine` | The rotor accelerates, slows down and holds speed correctly for known torque balances | **Done** |
 | FR-05 | Calculate generated electrical power | `src/turbine` | Drivetrain and generator assumptions are documented and tested | **Done** |
 | FR-06 | Model blade pitch behaviour, including angle limits, rate limits and response lag | `src/actuator` | Tests show that the blade angle and rate never exceed their limits | **Done** |
-| FR-07 | Control pitch with a Type-1 Mamdani fuzzy inference system | `src/fis`, `src/controllers` | Every rule is tested and the controller closes the loop | In progress: every rule is tested, no closed loop |
+| FR-07 | Control pitch with a Type-1 Mamdani fuzzy inference system | `src/fis`, `src/controllers` | Every rule is tested and the controller closes the loop | **Done**, with known weaknesses |
 | FR-08 | Provide a PID baseline with anti-windup | `src/controllers` | It closes the loop on the same plant and actuator as the fuzzy controller | Planned |
-| FR-09 | Support steady, step, ramp and turbulent wind profiles | `src/simulation` | Each profile is configurable and repeatable | Planned |
+| FR-09 | Support steady, step, ramp and turbulent wind profiles | `src/simulation` | Each profile is configurable and repeatable | In progress: turbulent wind is missing |
 | FR-10 | Support measurement noise, bias, delay and disturbances | `src/simulation` | Each effect can be switched on independently and repeated exactly | Planned |
 | FR-11 | Calculate performance metrics | `src/evaluation` | Each metric is tested on a signal with a known answer | Planned |
 | FR-12 | Compare the controllers under identical conditions | `src/evaluation`, `experiments` | Both controllers receive the same wind, noise, plant and actuator | Planned |
-| FR-13 | Provide a Simulink version of the closed loop | `models` | It agrees with the MATLAB simulation within a documented tolerance | Planned |
+| FR-13 | Provide a Simulink version of the closed loop | `models` | It agrees with the MATLAB simulation within a documented tolerance | In progress: basic version agrees, no sensor effects or PID controller |
 
 ### Planned performance metrics
 
@@ -80,14 +84,14 @@ Non-functional requirements describe the qualities the project must have.
 
 | ID | Quality | What it means here | Status |
 |---|---|---|---|
-| NFR-01 | Modular architecture | Each module has one responsibility and its own folder | Applied to the turbine, actuator and fuzzy modules, others planned |
-| NFR-02 | Reproducible experiments | The same configuration and random seed give the same result | Planned, with conventions defined |
-| NFR-03 | Configurable parameters | Values are changed in `config`, not inside algorithms | Applied to the turbine, actuator and fuzzy modules, others planned |
+| NFR-01 | Modular architecture | Each module has one responsibility and its own folder | Applied to all existing modules |
+| NFR-02 | Reproducible experiments | The same configuration and random seed give the same result | Applied: repeated runs are identical. Random seeds are not needed yet |
+| NFR-03 | Configurable parameters | Values are changed in `config`, not inside algorithms | Applied to all existing modules |
 | NFR-04 | Testability | Calculations are functions with explicit inputs and outputs | Applied to existing code |
-| NFR-05 | Numerical consistency | One unit system, documented time steps, and matching MATLAB and Simulink results | SI units and time step applied, Simulink planned |
+| NFR-05 | Numerical consistency | One unit system, documented time steps, and matching MATLAB and Simulink results | Applied, and checked against Simulink |
 | NFR-06 | Clear documentation | Assumptions and decisions are written down with their reasons | In place for this stage |
 | NFR-07 | Maintainable MATLAB code | Code follows the [development guidelines](development_guidelines.md) | Applied to existing code |
-| NFR-08 | Separation of concerns | Physical modelling, control logic and evaluation do not depend on each other's internals | Defined in the [architecture](../architecture/system_architecture.md), planned in code |
+| NFR-08 | Separation of concerns | Physical modelling, control logic and evaluation do not depend on each other's internals | Defined in the [architecture](../architecture/system_architecture.md), applied to modelling and control, evaluation planned |
 
 ## 5. Out of scope
 

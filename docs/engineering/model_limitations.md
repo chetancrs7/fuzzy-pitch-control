@@ -58,7 +58,7 @@ Real wind differs between the top and bottom of a 126 m rotor, and gusts often h
 - `ode45` controls its error only approximately. A test repeats a simulation with ten times smaller steps, and the rotor speed changes by less than 0.001 rpm.
 - Exact wind steps are not smooth, so the solver needs many small steps around them. The result is still accurate.
 - Changes in the wind much shorter than 0.1 s could be missed.
-- The controllers will later run at a fixed time step, which adds a delay that this continuous simulation does not have.
+- The closed loop uses its own fixed-step calculation, because a controller works at fixed moments. See [simulation methodology](simulation_methodology.md).
 
 ## 6. Comparison with OpenFAST
 

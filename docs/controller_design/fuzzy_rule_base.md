@@ -2,7 +2,7 @@
 
 The rules are the behaviour of the fuzzy controller. The [membership functions](membership_functions.md) define what "too fast" means, and the rules define what to do about it.
 
-> **The rules are a first engineering hypothesis, not a proven controller.** Each rule does what it is meant to do. Whether the nine rules together keep a turbine stable is unknown until the closed loop exists. The [control surface analysis](fuzzy_control_surface_analysis.md) already shows several weaknesses.
+> **The rules are a first engineering hypothesis, not a proven controller.** Each rule does what it is meant to do. Together, the nine rules settle the simulated turbine in every tested case with moderate wind changes, but that is no proof of stability. [Fuzzy controller integration](fuzzy_controller_integration.md) shows the results and the weaknesses.
 
 ## 1. Purpose
 
@@ -128,13 +128,14 @@ Measured with `evalfis` by `experiments/fuzzy_rule_base/runRuleTableExperiment.m
 
 ## 7. Known limitations
 
-- **Stability is not shown.** A set of sensible rules can still make a closed loop oscillate, because the blades react with a lag and the rotor is heavy.
+- **Stability is not proven.** With an actuator that is four times slower than assumed, the rotor speed keeps swinging at 13 m/s.
 - **The controller leans towards slower rotation**, because the matrix is not symmetric.
-- **There is little damping when the rotor is slowing down** (rules 1, 2 and 4).
+- **There is little damping when the rotor is slowing down** (rules 1, 2 and 4). In the closed loop, rule 4 causes an undershoot after gusts and a small ripple.
+- **The rules do not know when opening the blades stops helping.** After an extreme drop of the wind, they open the blades until the airflow stalls.
 - **The same reaction at every wind speed**, although pitch has almost six times more effect at 25 m/s than at 12 m/s.
 - **No rule knows the actuator.** The actuator still limits the rate and the angle.
 
-The [control surface analysis](fuzzy_control_surface_analysis.md) explains the first four with numbers.
+The [control surface analysis](fuzzy_control_surface_analysis.md) and [fuzzy controller integration](fuzzy_controller_integration.md) explain them with numbers.
 
 ## 8. Changing a rule
 

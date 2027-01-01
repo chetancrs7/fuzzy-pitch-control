@@ -1,8 +1,8 @@
 # Turbine model
 
-This document explains the reduced-order turbine model: what it calculates, why, and how it will work with the controllers.
+This document explains the reduced-order turbine model: what it calculates, why, and how it works with the controllers.
 
-**Status:** implemented in `src/turbine` and tested. There is no controller yet, so the blade pitch angle is a prescribed input and nothing regulates the rotor speed.
+**Status:** implemented in `src/turbine` and tested. In this document, the blade pitch angle is a prescribed input and nothing regulates the rotor speed. The [closed-loop architecture](../architecture/closed_loop_architecture.md) explains how a controller is added.
 
 ## 1. What the model represents
 
@@ -182,19 +182,19 @@ These observations come from running the [verification experiments](../validatio
 2. **The rotor is stable but slow.** After a disturbance it returns to an equilibrium by itself, because a faster rotor receives less torque at a fixed pitch angle. This is partly a result of the constant generator torque.
 3. **The same pitch change has very different effects.** At 25 m/s, one degree of pitch changes the power about six times as much as at 12 m/s, and the rotor reacts about ten times faster.
 
-The third point is the *nonlinearity* that motivates this project. A controller with fixed settings that suits 12 m/s will react too strongly at 25 m/s. Gain scheduling and fuzzy rules are two ways to deal with it.
+The third point is the *nonlinearity* that motivates this project. A controller with fixed settings that suits 12 m/s may react too strongly at 25 m/s. Gain scheduling and fuzzy rules are two ways to deal with it.
 
-## 9. How the model will map to Simulink
+## 9. How the model maps to Simulink
 
-The Simulink version belongs to a later milestone. The functions are already separated in the way that Simulink needs:
+`models/buildClosedLoopModel.m` builds the turbine from standard blocks:
 
 | MATLAB | Simulink |
 |---|---|
-| `createInputProfile` | From Workspace or Signal Editor block |
-| `calculateTipSpeedRatio`, `calculateAerodynamics` | MATLAB Function block, or basic math blocks |
-| `evaluatePowerCoefficient` | 2-D Lookup Table block, which offers Akima spline interpolation in R2026b |
-| `calculateRotorAcceleration` | MATLAB Function block, or Sum and Gain blocks |
+| `createInputProfile` | From Workspace block |
+| `calculateTipSpeedRatio`, `calculateAerodynamics` | Gain, Divide and Math Function blocks |
+| `evaluatePowerCoefficient` | 2-D Lookup Table block with Akima spline interpolation |
+| `calculateRotorAcceleration` | Add and Gain blocks |
 | Integration by `ode45` | Integrator block, with rotor speed as its state |
 | `getTurbineParameters` | Called once before the simulation to supply block parameters |
 
-`calculateAerodynamics` and `calculateRotorAcceleration` keep no memory between calls. The only state is the rotor speed, which will be held by the Integrator block. An agreement test will compare both versions, because their interpolation methods may differ slightly.
+`calculateAerodynamics` and `calculateRotorAcceleration` keep no memory between calls. The only state is the rotor speed, which the Integrator block holds. `SimulinkAgreementTest` compares both versions. The rotor speeds differ by less than 0.00001 rpm.

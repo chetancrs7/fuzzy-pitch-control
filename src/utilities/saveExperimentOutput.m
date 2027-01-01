@@ -5,8 +5,8 @@ function figurePath = saveExperimentOutput(name, figureHandle, data)
 %     results/simulations/NAME.mat - DATA and a structure called metadata
 %
 %   The metadata records the MATLAB release, the Git version, the time and the
-%   turbine, actuator and fuzzy settings, so that a result can be traced to its
-%   code.
+%   settings of the turbine, actuator, fuzzy system and simulation, so that a
+%   result can be traced to its code.
 %   The Git version ends in "-dirty" when the code had uncommitted changes.
 
 arguments
@@ -25,6 +25,7 @@ metadata.createdAt = datetime("now");
 metadata.turbineConfig = turbineConfig();
 metadata.actuatorConfig = actuatorConfig();
 metadata.fuzzyConfig = fuzzyConfig();
+metadata.simulationConfig = simulationConfig();
 
 exportgraphics(figureHandle, figurePath, "Resolution", 150);
 save(dataPath, "data", "metadata");

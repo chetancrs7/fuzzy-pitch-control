@@ -1,6 +1,6 @@
 # System architecture
 
-This document describes the intended design of the complete project. **The project setup, the turbine model, the pitch actuator and the fuzzy system exist today. Every other component is planned.** The [turbine model](../engineering/turbine_model.md), the [pitch actuator](../engineering/pitch_actuator_model.md) and the [fuzzy system](../controller_design/fuzzy_system_design.md) have their own documents.
+This document describes the intended design of the complete project. **The closed loop with the fuzzy controller exists today. The PID controller, sensor effects, turbulent wind and evaluation are planned.** The [closed-loop architecture](closed_loop_architecture.md) explains the existing loop in detail. The [turbine model](../engineering/turbine_model.md), the [pitch actuator](../engineering/pitch_actuator_model.md) and the [fuzzy controller](../controller_design/fuzzy_controller_integration.md) have their own documents.
 
 ## 1. The feedback loop
 
@@ -35,12 +35,12 @@ The loop is what makes this a control problem. A controller output is not an ans
 
 | Component | Responsibility | Location |
 |---|---|---|
-| Wind input | Supplies wind speed over time. The controller cannot influence it, so it is called a *disturbance* | `src/simulation` |
+| Wind input (exists, without turbulence) | Supplies wind speed over time. The controller cannot influence it, so it is called a *disturbance* | `src/simulation` |
 | Turbine aerodynamic model (exists) | Converts wind speed, rotor speed and pitch angle into aerodynamic power and torque | `src/turbine` |
 | Rotor dynamics (exists) | Calculates how rotor speed changes when aerodynamic and generator torque are not balanced. Also provides electrical power | `src/turbine` |
 | Rotor speed measurement | Turns the true speed into what a sensor would report, with optional noise, bias and delay | `src/simulation` |
-| Error calculation | Calculates measured speed minus rated speed, and how quickly that error is changing | `src/controllers` |
-| Fuzzy controller (rules exist, not connected yet) | Turns the error and its trend into a pitch-rate command using readable rules | `src/fis`, `src/controllers` |
+| Error calculation (exists for the fuzzy controller) | Calculates measured speed minus rated speed, and how quickly that error is changing | `src/controllers` |
+| Fuzzy controller (exists) | Turns the error and its trend into a pitch-rate command using readable rules | `src/fis`, `src/controllers` |
 | PID controller | Conventional baseline that solves the same task | `src/controllers` |
 | Pitch actuator (exists) | Moves the blades towards the command within angle and rate limits, with a lag | `src/actuator` |
 | Evaluation | Calculates metrics from recorded signals. It is outside the loop and never affects it | `src/evaluation` |
@@ -49,7 +49,7 @@ The sign convention is that a **positive error means the rotor is too fast**. A 
 
 ### One interface for both controllers
 
-Both controllers will receive the same measurements and send the same kind of command to the same actuator. The simulation can then swap one for the other without any other change, which is what makes the comparison fair.
+Both controllers receive the same measurements and send the same kind of command to the same actuator. `simulateClosedLoop` accepts any controller with the fields `name`, `initialState` and `update`, so it can swap one for the other without any other change, which is what makes the comparison fair.
 
 Both controllers send a requested pitch *rate* in deg/s. The pitch actuator limits it, applies the response lag and integrates it into the actual pitch *angle*. Because the actuator keeps the angle and stops at the limits, no controller has to store an angle command that could run away. See P-01 in the [assumptions](../engineering/assumptions.md).
 
@@ -65,6 +65,8 @@ experiments/turbine_verification -> turbine
 experiments/actuator_verification -> actuator
 experiments/fuzzy_system_design -> fis, turbine
 experiments/fuzzy_rule_base -> fis, turbine
+experiments/fuzzy_closed_loop -> simulation, controllers, models
+models -> turbine, actuator, fis, simulation
 ```
 
 - The turbine and actuator do not know which controller is running.
@@ -80,15 +82,17 @@ experiments/fuzzy_rule_base -> fis, turbine
 | Location | `src` | `models` |
 | Parameters | Functions in `config` | The same functions in `config` |
 | Fuzzy controller | FIS object created in `src/fis` | The same FIS object |
-| Equations | Implemented here | Call the functions in `src`, for example from MATLAB Function blocks |
+| Equations | Implemented here | Standard blocks |
 
 The main risk of having two versions is that they slowly drift apart. Three rules prevent that:
 
 1. **Shared parameters.** Models load values from `config` and never contain typed-in numbers.
-2. **Shared equations.** Models call the MATLAB functions wherever Simulink allows it.
-3. **An agreement test.** A test in `tests/integration` will run the same scenario in both and fail when the results differ by more than a documented tolerance.
+2. **Models as code.** `models/buildClosedLoopModel.m` creates the model, so every change is visible in Git.
+3. **An agreement test.** `tests/integration/SimulinkAgreementTest.m` runs the same scenarios in both and fails when the results differ by more than a documented tolerance.
 
-Simulink models are saved in the format of the release that created them, and older releases may be unable to open them. The project should therefore use one MATLAB release for all models.
+The first plan was to call the MATLAB functions from Simulink. Standard blocks were chosen instead, because they make the model an independent check: a mistake in the MATLAB code is not repeated automatically.
+
+The model needs a release with Simulink and Fuzzy Logic Toolbox. It has been tested in R2026b.
 
 ## 5. Key decisions
 
