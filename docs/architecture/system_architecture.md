@@ -1,6 +1,6 @@
 # System architecture
 
-This document describes the intended design of the complete project. **The closed loop exists today with both controllers, turbulent wind and an inexact speed sensor. A search can tune either controller. The formal comparison is planned.** The [closed-loop architecture](closed_loop_architecture.md) explains the existing loop in detail. The [turbine model](../engineering/turbine_model.md), the [pitch actuator](../engineering/pitch_actuator_model.md) and the [fuzzy controller](../controller_design/fuzzy_controller_integration.md) have their own documents.
+This document describes the intended design of the complete project. **The closed loop exists today with both controllers, turbulent wind and an inexact speed sensor. A search can tune either controller, and a comparison rates both under identical conditions.** The [closed-loop architecture](closed_loop_architecture.md) explains the existing loop in detail. The [turbine model](../engineering/turbine_model.md), the [pitch actuator](../engineering/pitch_actuator_model.md) and the [fuzzy controller](../controller_design/fuzzy_controller_integration.md) have their own documents.
 
 ## 1. The feedback loop
 
@@ -44,7 +44,8 @@ The loop is what makes this a control problem. A controller output is not an ans
 | Fuzzy controller (exists) | Turns the error and its trend into a pitch-rate command using readable rules | `src/fis`, `src/controllers` |
 | PID controller (exists) | Conventional baseline that solves the same task | `src/controllers` |
 | Pitch actuator (exists) | Moves the blades towards the command within angle and rate limits, with a lag | `src/actuator` |
-| Evaluation (exists, without the formal comparison) | Plots recorded signals and calculates metrics and a score from them. It is outside the loop and never affects it | `src/evaluation` |
+| Evaluation (exists) | Plots recorded signals, and calculates metrics, statistics and a score from them. It is outside the loop and never affects it | `src/evaluation` |
+| Comparison (exists) | Gives several controllers the same wind and the same sensor errors, checks that the conditions were identical, and collects the metrics of every run. It calculates no metric itself | `src/comparison` |
 | Parameter search (exists) | Proposes parameters for one controller, runs the existing simulation and keeps the best ones. It knows no details of the controllers and never changes their original configuration | `src/optimisation` |
 
 The sign convention is that a **positive error means the rotor is too fast**. A larger pitch angle captures less energy, so a positive error should normally lead to a positive pitch rate.
@@ -63,6 +64,7 @@ config ------> supplies parameters to every module
 experiments -> simulation -> turbine, actuator, controllers -> fis
 experiments -> evaluation
 experiments -> optimisation -> simulation, fis, evaluation
+experiments -> comparison -> simulation, controllers, evaluation
 
 experiments/turbine_verification -> turbine
 experiments/actuator_verification -> actuator
@@ -72,6 +74,7 @@ experiments/fuzzy_closed_loop -> simulation, controllers, evaluation, models
 experiments/pid_controller -> simulation, controllers, turbine, evaluation
 experiments/closed_loop_validation -> simulation, turbine, actuator, evaluation
 experiments/controller_optimisation -> optimisation, controllers, simulation, evaluation
+experiments/controller_comparison -> comparison, simulation, evaluation
 models -> turbine, actuator, fis, simulation
 ```
 

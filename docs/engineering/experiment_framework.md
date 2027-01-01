@@ -201,7 +201,7 @@ The averages add up. **The fluctuations do not.** Turbulence alone moves the fuz
 
 ## 9. Limitations
 
-- **One seed per experiment.** Other seeds change the numbers, especially the lowest and highest values. A comparison of the controllers needs many seeds and agreed measures.
+- **One seed per experiment.** Other seeds change the numbers, especially the lowest and highest values. A comparison of the controllers needs many seeds and agreed measures. The [evaluation report](../../reports/experiment_reports/performance_evaluation.md) contains it.
 - **One mean wind speed.** Nothing here shows how noise acts near 12 or 25 m/s.
 - **Short runs for the noise.** The first 20 s are left out, but the fuzzy loop still calms down after that in experiment C.
 - **The Simulink model supports none of these disturbances.** It stops with an error instead of ignoring them.
