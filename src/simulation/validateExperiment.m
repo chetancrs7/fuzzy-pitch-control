@@ -4,6 +4,9 @@ function validateExperiment(experiment)
 %   experiment may have been edited or loaded from a file, so simulateExperiment
 %   checks it again. getTurbineParameters checks the turbine settings when the
 %   simulation starts.
+%
+%   Files from before turbulence and sensor errors existed contain no settings for
+%   them. Such an experiment is valid and has neither.
 
 arguments
     experiment (1,1) struct
@@ -42,6 +45,12 @@ end
 wind = experiment.wind;
 createWindProfile(wind.type, wind.windSpeeds, ...
     StartTime=wind.startTime, RampDuration=wind.rampDuration);
+if isfield(wind, "turbulence")
+    validateTurbulenceConfiguration(wind.turbulence);
+end
+if isfield(experiment, "sensor")
+    validateSensorConfiguration(experiment.sensor);
+end
 getPitchActuatorParameters(experiment.actuatorConfig);
 if experiment.controllerType == "pid"
     validatePidConfiguration(experiment.controllerConfig, experiment.actuatorConfig);

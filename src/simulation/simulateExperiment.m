@@ -1,9 +1,10 @@
 function results = simulateExperiment(experiment)
 %SIMULATEEXPERIMENT Run the simulation that an experiment describes.
 %   RESULTS = SIMULATEEXPERIMENT(EXPERIMENT) builds the turbine, the actuator,
-%   the controller and the wind from a structure that createExperiment returned
-%   or saveSimulationResult stored, and simulates them in the closed loop. No
-%   other setting is read, so the same experiment always gives the same result.
+%   the controller, the wind and the speed sensor from a structure that
+%   createExperiment returned or saveSimulationResult stored, and simulates them
+%   in the closed loop. No other setting is read, and all random numbers follow
+%   from the seeds in EXPERIMENT. The same experiment always gives the same result.
 %
 %   RESULTS is described in simulateClosedLoop, and describeSignals lists every
 %   signal with its unit. validateResults has checked it.
@@ -21,13 +22,17 @@ turbine = getTurbineParameters(experiment.turbineConfig);
 actuator = getPitchActuatorParameters(experiment.actuatorConfig);
 controller = createController(experiment.controllerType, experiment.controllerConfig, ...
     experiment.actuatorConfig);
-wind = createWindProfile(experiment.wind.type, experiment.wind.windSpeeds, ...
-    StartTime=experiment.wind.startTime, RampDuration=experiment.wind.rampDuration);
+wind = createExperimentWind(experiment.wind, turbine.rotorRadius, experiment.duration);
+sensor = createSpeedSensor();
+if isfield(experiment, "sensor") % missing in files from before sensor errors existed
+    sensor = createSpeedSensor(experiment.sensor, experiment.duration);
+end
 
 results = simulateClosedLoop(turbine, actuator, controller, wind, experiment.duration, ...
     TimeStep=experiment.timeStep, ...
     ReferenceRotorSpeed=experiment.referenceRotorSpeed, ...
     InitialRotorSpeed=experiment.initialRotorSpeed, ...
-    InitialPitchAngle=experiment.initialPitchAngle);
+    InitialPitchAngle=experiment.initialPitchAngle, ...
+    Sensor=sensor);
 validateResults(results);
 end
