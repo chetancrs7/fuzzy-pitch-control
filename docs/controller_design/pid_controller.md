@@ -132,7 +132,7 @@ This is *exponential smoothing*. The same formula is used by NREL for the measur
 
 *(A single measurement is wrong by 0.01 rpm. A real change counts as seen when 90 % of it reach the output.)*
 
-0.1 s removes 88 % of the disturbance and keeps the damping above 0.4. Whether it is enough will only be known when sensor noise is simulated.
+0.1 s removes 88 % of the disturbance and keeps the damping above 0.4. It is not enough for a very noisy sensor: the command then jumps between its limits. See [sensor modelling](../engineering/sensor_measurement_modelling.md).
 
 ### First step
 

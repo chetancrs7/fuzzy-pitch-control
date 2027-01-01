@@ -182,4 +182,4 @@ This is more than a comfort feature. The model uses standard blocks, another sol
 
 ### What is still missing
 
-The model is a basic version. It has fixed scenarios, no sensor effects and only the fuzzy controller, and it returns only four signals. The MATLAB code remains the reference.
+The model is a basic version. It has fixed scenarios and only the fuzzy controller, and it returns only four signals. It rejects scenarios with turbulence or sensor errors. The MATLAB code remains the reference.

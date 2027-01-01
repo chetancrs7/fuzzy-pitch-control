@@ -214,7 +214,7 @@ disp(describeSignals("pid"))      % name, unit, group and meaning of every signa
 | Proportional, integral and derivative contribution of the fuzzy controller | Its rules have no such parts. The fields do not exist, and no zeros are filled in |
 | Normalised inputs and output of the PID controller | It works with physical values |
 | A separate output limit of the fuzzy controller | Its output cannot exceed the actuator limit. `controllerOutputDeg` and `pitchRateCommandDeg` are therefore equal |
-| Measured rotor speed | There is no sensor model yet. The controller receives the true speed |
+| Measured rotor speed | `measuredRotorSpeed`, and `filteredRotorSpeed`, which the controller receives. Both equal the actual speed while the sensor is ideal. See [sensor modelling](sensor_measurement_modelling.md) |
 | Bending, tower movement, loads | The model has no such states |
 
 ## 8. Saving and repeating
@@ -254,14 +254,13 @@ Exactly equal numbers can be expected only from the same code and the same MATLA
 
 **The axes are the same in every figure.** Two figures can be laid side by side, and the same height means the same value. A limit moves only when a signal would be cut off. The option `AxisLimits="fitted"` enlarges small movements for a single run. Such figures must not be compared by eye.
 
-## 10. Prepared for later milestones
+## 10. Extensions
 
-None of these exists yet. The table shows where each one fits in.
+Milestone 09 added turbulent wind and an inexact speed sensor. The [experiment framework](experiment_framework.md) explains both. The next ones do not exist yet. The table shows where each one fits in.
 
 | Extension | Where it connects |
 |---|---|
-| Turbulent wind | A profile from `createInputProfile`, and a new type in `createWindProfile`. The engine accepts any profile with `time`, `values` and `valueAt` |
-| Sensor noise and bias | In the engine, between the true rotor speed and the input of `controller.update` |
+| Measurement delay | In `updateSpeedSensor`, after the noise |
 | Parameter sensitivity | `TurbineConfig` and `ActuatorConfig` |
 | Controller tuning | `ControllerConfig` |
 | Quantitative comparison | Stored files with identical signal names, and `measureWindResponses` as a start |

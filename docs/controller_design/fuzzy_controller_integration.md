@@ -54,7 +54,7 @@ Positive means too fast.
 - **The time step is measured, not assumed.** The controller remembers when it last ran, so the trend stays correct if the interval changes.
 - **First step:** there is no previous error, so the trend is zero. Guessing anything else would give a false command.
 - **Division by zero** cannot happen. A time that does not increase is an error with a clear message.
-- **Noise:** dividing by 0.0125 s multiplies every measurement error by 80. This is harmless here because the simulated speed is exact. A filter must come first once sensor noise is added (P-04 in the [assumptions](../engineering/assumptions.md)).
+- **Noise:** dividing by 0.0125 s multiplies every measurement error by 80. This is harmless here because the simulated speed is exact. [Sensor modelling](../engineering/sensor_measurement_modelling.md) shows the strong effect of noise and what a filter can do.
 
 ### Normalisation, inference and scaling
 
@@ -193,7 +193,7 @@ The [control surface analysis](fuzzy_control_surface_analysis.md) predicted weak
 | 2. A slowing rotor gets no early reaction | **Confirmed.** It causes the undershoot and the ripple |
 | 3. A growing trend can weaken the command | Not examined separately |
 | 4. The reaction may be too strong in high wind | **Not confirmed.** The loop is calmest at 25 m/s. See below |
-| 5. The blades rarely rest | Not visible without noise. To be tested with sensor noise |
+| 5. The blades rarely rest | Confirmed with sensor noise. The rotor also turns too slowly. See [sensor modelling](../engineering/sensor_measurement_modelling.md) |
 | 6. No stronger reaction beyond 6 % error | Not reached in the scenarios |
 
 **Low wind is the harder case.** Near 12 m/s, pitch has little effect on the power, and the rotor corrects itself less. The deviations are therefore larger, and a slow actuator is more dangerous:

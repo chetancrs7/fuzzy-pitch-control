@@ -187,10 +187,10 @@ The model returns the rotor speed, pitch-rate command, pitch angle and pitch rat
 - **Symmetric words, lopsided rules.** Too fast and too slow are described in the same way, but the rules react more strongly to too fast, because it is more dangerous.
 - **One design for all wind speeds.** One degree of pitch has almost six times more effect at 25 m/s than at 12 m/s. The system does not know the wind speed. In the closed loop, it settles from 12 to 25 m/s, with the largest deviations near 12 m/s.
 - **"Zero" has no flat part.** Even a tiny error is slightly "Positive" or "Negative". This keeps the reaction smooth, but noise will reach the output.
-- **No noise handling.** The trend input amplifies noise. The planned speed filter (P-04 in the [assumptions](../engineering/assumptions.md)) must come before it.
+- **No noise handling.** The trend input amplifies noise. The optional filter of the [speed sensor](../engineering/sensor_measurement_modelling.md) comes before it, and helps only partly.
 
 ## 8. What remains
 
-1. Test the controller with sensor noise and turbulent wind. The trend input needs a filter first.
+1. Improve the behaviour with sensor noise. The [experiments](../engineering/experiment_framework.md) show that the rotor then turns too slowly.
 2. Compare it with a conventional controller under identical conditions.
 3. Decide whether to tune the rules. The first candidate is rule 4 (Zero, Falling), which causes the undershoot.

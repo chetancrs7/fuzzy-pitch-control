@@ -12,7 +12,7 @@ This document explains how the PID gains were found, how the turbine behaves wit
 |---|---|---|---|---|
 | Initial test gains | 20 | 1.0 | 32 | Calculated for 18 m/s, used for development |
 | **Tuned gains** | **34** | **1.8** | **67** | **In use**, `gainStatus = "tuned"` |
-| Final validated gains | – | – | – | **Do not exist yet.** They need tests with noise and turbulence |
+| Final validated gains | – | – | – | **Do not exist yet.** First tests with noise and turbulence exist, but the gains were not adapted |
 
 *(Units: °/s per rad/s, °/s per rad, °/s per rad/s²)*
 
@@ -166,7 +166,7 @@ For P alone at 18 m/s, `calculateLoopDamping` predicts a damping of 0.09. The sw
 ## 7. Limitations
 
 - **Not optimal.** The procedure compares a few designs along one line. It does not search all combinations.
-- **No noise and no turbulence.** The derivative gain of 67 is high. With real measurements, the blades may move too much.
+- **Tuned without noise and turbulence.** The derivative gain of 67 is high. The [experiments with a noisy sensor](../engineering/sensor_measurement_modelling.md) show the price: the command is often at its limit.
 - **One set of gains for every wind speed.** The damping ranges from 0.41 at 12 m/s to 0.83 at 15 m/s.
 - **Extreme wind changes are not covered by the calculation.** It ignores all limits.
 - **No loads.** More blade movement means more wear, and this model cannot measure it.

@@ -11,7 +11,7 @@ This document explains the choices behind the closed-loop simulations: assumptio
 | The wind stays above the rated speed of 11.4 m/s | Below it, the rotor cannot hold 12.1 rpm at rated torque. The results say nothing about weak wind |
 | One wind speed for the whole rotor | Real gusts often hit only a part of it |
 | The generator torque is constant | Power is proportional to rotor speed. A real turbine reduces the torque when the rotor is too slow |
-| The controller knows the exact rotor speed | No noise, no delay and no filter. Real measurements are worse, and the trend is especially sensitive |
+| The controller knows the exact rotor speed, unless an experiment changes the sensor | The five wind scenarios have no noise, no bias and no filter. Real measurements are worse. See [sensor modelling](sensor_measurement_modelling.md) |
 | Airflow follows every change at once | A real rotor needs seconds to settle |
 | Shaft, blades and tower are rigid | No vibrations and no loads |
 
@@ -81,7 +81,7 @@ A lower second value describes decreasing wind. The five scenarios are defined i
 - Wind never jumps in reality. A step is a deliberately hard test with a clear start.
 - In the sequence, the rotor has 15 to 25 s to settle before the next change, so that each reaction can be seen on its own.
 
-Turbulent wind and sensor noise belong to a later milestone.
+Seven further experiments contain turbulent wind and sensor errors. The [experiment framework](experiment_framework.md) describes them.
 
 ## 5. Simulation procedure
 
@@ -110,8 +110,9 @@ results = simulateClosedLoop(getTurbineParameters(), getPitchActuatorParameters(
 
 | Group | Fields |
 |---|---|
-| Time and wind | `time` (s), `windSpeed` (m/s) |
-| Rotor | `rotorSpeed`, `referenceRotorSpeed`, `speedError` (rad/s), `rotorSpeedRpm`, `referenceRotorSpeedRpm` (rpm), `angularAcceleration` (rad/s²) |
+| Time and wind | `time` (s), `windSpeed`, `meanWindSpeed`, `turbulence` (m/s), `turbulenceIntensity` |
+| Actual rotor | `rotorSpeed`, `referenceRotorSpeed`, `speedError` (rad/s), `rotorSpeedRpm`, `referenceRotorSpeedRpm` (rpm), `angularAcceleration` (rad/s²) |
+| Speed sensor | `sensorNoise`, `sensorBias`, `measuredRotorSpeed`, `filteredRotorSpeed`, `measurementError` (rad/s), `isFilterActive`, and both speeds in rpm |
 | Controller output | `controllerOutputDeg` before the limit of the controller, `pitchRateCommandDeg` after it (°/s) |
 | Blades | `pitchRateDeg` (°/s), `pitchAngleDeg` (°), `pitchAngle` (rad), `isRateLimited`, `isAngleLimited` |
 | Power and torque | `aerodynamicPower`, `electricalPower` (W), `aerodynamicTorque`, `generatorTorque` (N·m), `tipSpeedRatio`, `powerCoefficient` |
@@ -120,8 +121,9 @@ results = simulateClosedLoop(getTurbineParameters(), getPitchActuatorParameters(
 | Only PID | `controller.proportionalDeg`, `controller.integralDeg`, `controller.derivativeDeg`, `controller.unlimitedCommandDeg` (°/s), `controller.filteredErrorRate` (rad/s²), `controller.isOutputLimited`, `controller.isIntegralHeld` |
 | About the run | `isComplete`, `stopReason`, `controllerName` |
 
-Three details matter when reading the data:
+Four details matter when reading the data:
 
+- **`speedError` is the actual error of the rotor.** `controller.speedError` is the error that the controller saw. They differ when the sensor is not exact.
 - **The command in row k acts after `time(k)`.** The blades respond from row k + 1.
 - **The limit flags in row k** describe the step that *ended* at `time(k)`.
 - **`controller.speedErrorRate`** is the trend that the controller calculated from two measurements. `angularAcceleration` is the true value at that moment. The first lags behind by half a time step.
@@ -132,7 +134,7 @@ Three details matter when reading the data:
 
 - **No proof of stability.** The loop settles in every tested case with above-rated wind and changes of up to 2 m/s. Other cases may behave differently.
 - **Five short scenarios** are not a complete evaluation. There are no performance metrics and no comparison of the two controllers yet.
-- **Ideal measurements.** Noise is likely to matter, because the controller calculates a trend from two values that are 0.0125 s apart.
+- **Ideal measurements** in the five wind scenarios. Noise matters a lot, because the controller calculates a trend from two values that are 0.0125 s apart. The [experiment framework](experiment_framework.md) shows by how much.
 - **Extreme wind changes leave the range of the model.** With the fuzzy controller, a sudden drop from 25 to 12 m/s slows the rotor down until the simulation stops. See [fuzzy controller integration](../controller_design/fuzzy_controller_integration.md).
 - **The model is a simplified turbine.** A controller that works here has passed a first test only.
 

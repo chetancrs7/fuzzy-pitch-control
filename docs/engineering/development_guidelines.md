@@ -98,12 +98,14 @@ assertSuccess(results)
 
 ## 8. Random numbers
 
-Turbulence and noise need random numbers, but experiments must be repeatable. Create a separate random stream from a seed stored in the configuration, and pass it to the functions that need it:
+Turbulence and noise need random numbers, but experiments must be repeatable. Create a separate random stream for every source, from a seed stored in the configuration:
 
 ```matlab
-stream = RandStream("mt19937ar", "Seed", config.randomSeed);
-noise = randn(stream, sampleCount, 1);
+seed = disturbanceConfig().sensor.noise.seed;
+noise = randn(createRandomStream("noise", seed), 100, 1);
 ```
+
+`createRandomStream` keeps the sources independent, even when they use the same seed. Add a new source at the end of its list, because another order would change every stored result.
 
 Do not use `rng("shuffle")` in experiments. For a controller comparison, generate the wind and noise **once** and give the same signals to both controllers. Save the seed with the results.
 

@@ -88,7 +88,7 @@ error rate = rotor acceleration − change of the reference
 - **They differ when the reference changes**, for example when an operator lowers the target speed. A rotor at constant speed then has zero acceleration, but its error is rising.
 - **They have different sources.** The acceleration follows from the torques on the rotor, which the simulation knows exactly. A controller sees only the measured speed and must estimate the rate from its change. That estimate contains noise and arrives slightly late.
 
-The normalisation function therefore takes the error rate as an input and does not calculate it. `updateFuzzyController` calculates it from two measurements. A filter (P-04 in the [assumptions](../engineering/assumptions.md)) will be needed once the measurement contains noise.
+The normalisation function therefore takes the error rate as an input and does not calculate it. `updateFuzzyController` calculates it from two measurements. With a noisy sensor, most calculated values lie beyond the scale. [Sensor modelling](../engineering/sensor_measurement_modelling.md) shows the consequences.
 
 ## 5. What is clipped and what is rejected
 

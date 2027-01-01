@@ -123,7 +123,7 @@ Measured with `evalfis` by `experiments/fuzzy_rule_base/runRuleTableExperiment.m
 - More pitch means less power. Verified with the turbine model near the balancing angle (A-18 in the [assumptions](../engineering/assumptions.md)).
 - Too fast is worse than too slow, which justifies the lopsided matrix.
 - Speed error and trend are enough. The rules do not know the wind speed or the pitch angle.
-- The trend arrives without much noise. This needs the planned speed filter (P-04).
+- The trend arrives without much noise. With a noisy sensor, this is wrong, as [sensor modelling](../engineering/sensor_measurement_modelling.md) shows.
 - All rules are equally important.
 
 ## 7. Known limitations

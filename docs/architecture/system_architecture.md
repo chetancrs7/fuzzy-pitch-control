@@ -1,6 +1,6 @@
 # System architecture
 
-This document describes the intended design of the complete project. **The closed loop exists today with both controllers. Sensor effects, turbulent wind and the evaluation are planned.** The [closed-loop architecture](closed_loop_architecture.md) explains the existing loop in detail. The [turbine model](../engineering/turbine_model.md), the [pitch actuator](../engineering/pitch_actuator_model.md) and the [fuzzy controller](../controller_design/fuzzy_controller_integration.md) have their own documents.
+This document describes the intended design of the complete project. **The closed loop exists today with both controllers, turbulent wind and an inexact speed sensor. The formal evaluation is planned.** The [closed-loop architecture](closed_loop_architecture.md) explains the existing loop in detail. The [turbine model](../engineering/turbine_model.md), the [pitch actuator](../engineering/pitch_actuator_model.md) and the [fuzzy controller](../controller_design/fuzzy_controller_integration.md) have their own documents.
 
 ## 1. The feedback loop
 
@@ -36,10 +36,10 @@ The loop is what makes this a control problem. A controller output is not an ans
 | Component | Responsibility | Location |
 |---|---|---|
 | Experiment description (exists) | Collects wind, start values, time step and the settings of every part in one structure that can be stored and repeated | `src/simulation` |
-| Wind input (exists, without turbulence) | Supplies wind speed over time. The controller cannot influence it, so it is called a *disturbance* | `src/simulation` |
+| Wind input (exists) | Supplies wind speed over time, with optional turbulence. The controller cannot influence it, so it is called a *disturbance* | `src/simulation` |
 | Turbine aerodynamic model (exists) | Converts wind speed, rotor speed and pitch angle into aerodynamic power and torque | `src/turbine` |
 | Rotor dynamics (exists) | Calculates how rotor speed changes when aerodynamic and generator torque are not balanced. Also provides electrical power | `src/turbine` |
-| Rotor speed measurement | Turns the true speed into what a sensor would report, with optional noise, bias and delay | `src/simulation` |
+| Rotor speed measurement (exists, without delay) | Turns the true speed into what a sensor would report, with optional noise, bias and filter | `src/simulation` |
 | Error calculation (exists) | Calculates measured speed minus rated speed, and how quickly that error is changing | `src/controllers` |
 | Fuzzy controller (exists) | Turns the error and its trend into a pitch-rate command using readable rules | `src/fis`, `src/controllers` |
 | PID controller (exists) | Conventional baseline that solves the same task | `src/controllers` |
