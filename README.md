@@ -62,7 +62,8 @@ fuzzy-pitch-control/
 │   ├── actuator/      Blade pitch mechanism
 │   ├── simulation/    Closed loop, wind, turbulence and speed sensor
 │   ├── experiments/   Runs, stores and reports experiments
-│   ├── evaluation/    Plots and damping calculation, later metrics and comparison
+│   ├── evaluation/    Performance metrics, plots and damping calculation
+│   ├── optimisation/  Search for better controller parameters
 │   └── utilities/     Shared helpers
 ├── experiments/       Checks of every module and closed-loop experiments
 ├── tests/             Unit, integration and validation tests
@@ -134,7 +135,7 @@ Lowest and highest rotor speed in the five scenarios, with a reference of 12.100
 | Gradual decrease from 20 to 13 m/s | 12.028 to 12.100 rpm | 12.047 to 12.184 rpm |
 | Four changes between 14 and 18 m/s | 11.564 to 12.412 rpm | 11.756 to 12.446 rpm |
 
-These numbers do not rate the controllers. The fuzzy rules have not been tuned yet, the sensor is exact, and the scenarios are few.
+These numbers do not rate the controllers. They belong to the original parameters, the sensor is exact, and the scenarios are few.
 
 Run every scenario with both controllers and check the simulation itself:
 
@@ -205,6 +206,35 @@ run("experiments/pid_controller/runAllPidExperiments.m")
 ```
 
 The gains were calculated from the turbine model and checked in simulations. They are tuned without noise, and not optimal. [PID controller](docs/controller_design/pid_controller.md) explains how it works, and [PID tuning](docs/controller_design/pid_tuning.md) shows where the gains come from and all results.
+
+## Controller tuning
+
+A search looks for better parameters of either controller. It weighs speed error, overshoot, settling, power and blade movement in one score. Other winds, which the search never saw, then check the result:
+
+| | Score in the tuning winds | Score in unseen winds | Better in | Main weakness |
+|---|---|---|---|---|
+| PID, original → tuned | 0.747 → 0.650 | 0.915 → 0.758 | 6 of 13 cases, all with a noisy sensor except one | Less damping: 0.30 instead of 0.41 |
+| Fuzzy, original → tuned | 1.026 → 0.748 | 1.232 → 1.124 | 9 of 13 cases, mainly turbulence and noise | Swings without end when the sensor signal is filtered |
+
+*(Smaller is better. Compare each controller only with itself. This is not the formal comparison)*
+
+**The original parameters stay the default**, because both tuned versions lose something important. They can be used on request:
+
+```matlab
+startup
+experiment = createExperiment("sensor_noise", "pid", ControllerConfig=tunedPidConfig());
+results = simulateExperiment(experiment);
+```
+
+Repeat all searches and checks, which takes about two hours:
+
+```matlab
+run("experiments/controller_optimisation/runAllOptimisationExperiments.m")
+```
+
+![Validation of the PID controller](docs/controller_design/figures/optimisation_validation_pid.png)
+
+[How the controllers are tuned](docs/controller_design/optimisation_methodology.md) explains the method. The results are in [PID tuning by search](docs/controller_design/pid_optimisation.md) and [fuzzy tuning by search](docs/controller_design/fuzzy_optimisation.md).
 
 ## Turbine model
 
@@ -298,13 +328,14 @@ The [fuzzy system design](docs/controller_design/fuzzy_system_design.md) explain
 | PID controller with anti-windup, tuning and controller selection | Done |
 | Simulation environment: repeatable experiments, five scenarios, storage and checks | Done |
 | Turbulent wind, sensor noise, bias and filter, with seven repeatable experiments | Done |
-| Performance metrics and formal comparison | Not started |
+| Performance metrics and controller tuning by search, with validation in unseen winds | Done |
+| Formal comparison of the controllers | Not started |
 
 ## Future milestones
 
 This order is provisional:
 
-1. Performance metrics and formal comparison of the controllers
+1. Formal comparison of the controllers
 2. Robustness tests with changed turbine parameters
 3. Simulink model with both controllers
 4. Technical report and presentation
@@ -319,6 +350,7 @@ OpenFAST integration is an optional extension after these.
 - [Experiment framework](docs/engineering/experiment_framework.md), [wind disturbances](docs/engineering/wind_disturbance_modelling.md) and [speed sensor](docs/engineering/sensor_measurement_modelling.md)
 - [Fuzzy controller integration](docs/controller_design/fuzzy_controller_integration.md)
 - [PID controller](docs/controller_design/pid_controller.md) and [PID tuning](docs/controller_design/pid_tuning.md)
+- [How the controllers are tuned](docs/controller_design/optimisation_methodology.md), [PID tuning by search](docs/controller_design/pid_optimisation.md) and [fuzzy tuning by search](docs/controller_design/fuzzy_optimisation.md)
 - [Engineering assumptions](docs/engineering/assumptions.md)
 - [Turbine model](docs/engineering/turbine_model.md), [parameters](docs/engineering/turbine_parameters.md) and [limitations](docs/engineering/model_limitations.md)
 - [Pitch actuator model](docs/engineering/pitch_actuator_model.md)

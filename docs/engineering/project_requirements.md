@@ -2,7 +2,7 @@
 
 This document defines what the finished project must do and how well it must do it. It also separates what exists today from what is only planned.
 
-**Current stage:** Milestone 09, experiments with wind and sensor disturbances. Either the fuzzy or the PID controller regulates the turbine model in the same simulation. The wind can be turbulent, and the speed sensor can be noisy, wrong and filtered. Every run has a complete description that can be stored and repeated. Performance metrics and the formal comparison do not exist yet.
+**Current stage:** Milestone 10, controller tuning by search. Either the fuzzy or the PID controller regulates the turbine model in the same simulation. Performance metrics rate every run, and a search looks for better parameters of each controller. Other winds than those of the search then check the result. The formal comparison of the two controllers does not exist yet.
 
 ## 1. The problem in plain terms
 
@@ -57,6 +57,10 @@ It does this by *pitching* the blades, which means rotating each blade about its
 | F-25 | Generate repeatable turbulent wind with a Kaimal spectrum, averaged over the rotor | `src/simulation/generateTurbulence.m`, `src/simulation/addTurbulence.m` |
 | F-26 | Measure the rotor speed with noise, bias and an optional filter | `src/simulation/createSpeedSensor.m`, `src/simulation/updateSpeedSensor.m` |
 | F-27 | Run, store, draw and describe the seven disturbance experiments with both controllers | `config/experimentConfig.m`, `src/experiments`, `src/evaluation/plotDisturbanceResults.m`, `src/evaluation/summarizeSimulation.m` |
+| F-28 | Calculate performance metrics and combine them into one score with configurable weights | `src/evaluation/calculatePerformanceMetrics.m`, `src/evaluation/calculateObjective.m` |
+| F-29 | Search better parameters for either controller within bounds, and store every candidate | `config/optimisationConfig.m`, `src/optimisation`, `experiments/controller_optimisation` |
+| F-30 | Change scaling and membership functions while keeping the fuzzy system valid | `src/fis/setMembershipShape.m`, `src/fis/calculateMembershipOverlap.m`, `src/optimisation/checkCandidate.m` |
+| F-31 | Keep the original and the tuned parameters side by side and compare them in unseen winds | `config/tunedPidConfig.m`, `config/tunedFuzzyConfig.m`, `src/optimisation/compareConfigurations.m` |
 
 ## 3. Functional requirements
 
@@ -74,17 +78,19 @@ Functional requirements describe what the system must do. The *Status* column sh
 | FR-08 | Provide a PID baseline with anti-windup | `src/controllers` | It closes the loop on the same plant and actuator as the fuzzy controller | **Done**. Its gains are tuned, but not for noise |
 | FR-09 | Support steady, step, ramp and turbulent wind profiles | `src/simulation` | Each profile is configurable and repeatable | **Done**, with a simplified turbulence model |
 | FR-10 | Support measurement noise, bias, delay and disturbances | `src/simulation` | Each effect can be switched on independently and repeated exactly | **Done** for noise, bias and filter. A fixed measurement delay is missing |
-| FR-11 | Calculate performance metrics | `src/evaluation` | Each metric is tested on a signal with a known answer | Planned |
+| FR-11 | Calculate performance metrics | `src/evaluation` | Each metric is tested on a signal with a known answer | **Done**, except the execution time |
 | FR-12 | Compare the controllers under identical conditions | `src/evaluation`, `experiments` | Both controllers receive the same wind, noise, plant and actuator | Planned |
 | FR-13 | Provide a Simulink version of the closed loop | `models` | It agrees with the MATLAB simulation within a documented tolerance | In progress: basic version with the fuzzy controller agrees, no sensor effects or PID controller |
 
-### Planned performance metrics
+### Performance metrics
 
 - **Speed regulation:** root-mean-square error (RMSE), integrated absolute error, maximum overshoot and settling time.
 - **Power regulation:** RMSE from rated power, and fluctuation in turbulent wind.
 - **Pitch use:** total blade movement, and average and maximum pitch rate.
 - **Limits:** time spent at an actuator limit, and how often a controller asks for more than the actuator can deliver. The simulated actuator enforces its limits, so counting violations of the actual blade angle would always give zero.
 - **Cost:** controller execution time per simulation step.
+
+[Tuning methodology](../controller_design/optimisation_methodology.md) defines each one. The execution time and the formal comparison are still planned.
 
 The project must report measured results even where the PID baseline performs better.
 
@@ -95,19 +101,19 @@ Non-functional requirements describe the qualities the project must have.
 | ID | Quality | What it means here | Status |
 |---|---|---|---|
 | NFR-01 | Modular architecture | Each module has one responsibility and its own folder | Applied to all existing modules |
-| NFR-02 | Reproducible experiments | The same configuration and random seed give the same result | Applied: a stored experiment gives the identical result without any other setting. Random seeds are not needed yet |
+| NFR-02 | Reproducible experiments | The same configuration and random seed give the same result | Applied: a stored experiment gives the identical result without any other setting. Wind, noise and search candidates come from stored seeds |
 | NFR-03 | Configurable parameters | Values are changed in `config`, not inside algorithms | Applied to all existing modules |
 | NFR-04 | Testability | Calculations are functions with explicit inputs and outputs | Applied to existing code |
 | NFR-05 | Numerical consistency | One unit system, documented time steps, and matching MATLAB and Simulink results | Applied, and checked against Simulink |
 | NFR-06 | Clear documentation | Assumptions and decisions are written down with their reasons | In place for this stage |
 | NFR-07 | Maintainable MATLAB code | Code follows the [development guidelines](development_guidelines.md) | Applied to existing code |
-| NFR-08 | Separation of concerns | Physical modelling, control logic and evaluation do not depend on each other's internals | Defined in the [architecture](../architecture/system_architecture.md), applied to modelling and control, evaluation planned |
+| NFR-08 | Separation of concerns | Physical modelling, control logic and evaluation do not depend on each other's internals | Defined in the [architecture](../architecture/system_architecture.md), applied to modelling, control, evaluation and search |
 
 ## 5. Out of scope
 
 - Below-rated operation, start-up and shutdown of the turbine.
 - Full aeroelastic simulation, meaning bending blades and towers.
-- Type-2 fuzzy logic, neural networks and optimisation algorithms.
+- Type-2 fuzzy logic, neural networks and reinforcement learning.
 - Control of a real turbine. This is a simulation study.
 
 OpenFAST integration is an optional extension after the main project is complete.
