@@ -49,6 +49,8 @@ end
 fprintf("The fuzzy or the PID controller regulates the turbine in a closed loop. Run them with:\n");
 fprintf("  run(""experiments/fuzzy_closed_loop/runAllClosedLoopExperiments.m"")\n");
 fprintf("  run(""experiments/pid_controller/runAllPidExperiments.m"")\n");
+fprintf("Run every scenario with both controllers, and check the simulation itself:\n");
+fprintf("  run(""experiments/closed_loop_validation/runAllValidationExperiments.m"")\n");
 fprintf("The experiments of the single parts are:\n");
 fprintf("  run(""experiments/turbine_verification/runAllTurbineExperiments.m"")\n");
 fprintf("  run(""experiments/actuator_verification/runAllActuatorExperiments.m"")\n");
