@@ -134,7 +134,7 @@ From an error of 0.6, which is 6 % of rated speed, the command stays the same. A
 
 ## 5. Areas for future tuning
 
-Nothing has been changed so far. These are the options:
+The rules and the default values have not been changed. [Fuzzy tuning by search](fuzzy_optimisation.md) tried other scales and membership functions with the same rules. These options remain:
 
 | Problem | Option |
 |---|---|

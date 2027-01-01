@@ -2,7 +2,7 @@
 
 An experiment is a question that a simulation answers, for example: *what does the controller do when the sensor is noisy?* The framework makes sure that the answer can be repeated, and that both controllers face exactly the same conditions.
 
-> **The results in this document describe single simulations. They do not rate the controllers.** The fuzzy rules have not been tuned yet, the PID gains have, and every random experiment uses one seed.
+> **The results in this document describe single simulations. They do not rate the controllers.** They use the original parameters of both controllers, and every random experiment uses one seed.
 
 ## 1. Architecture
 
