@@ -108,7 +108,7 @@ noise = randn(createRandomStream("noise", seed), 100, 1);
 
 `createRandomStream` keeps the sources independent, even when they use the same seed. Add a new source at the end of its list, because another order would change every stored result.
 
-Do not use `rng("shuffle")` in experiments. For a controller comparison, generate the wind and noise **once** and give the same signals to both controllers. Save the seed with the results.
+Do not use `rng("shuffle")` in experiments. For a controller comparison, give both controllers the same seeds. `checkIdenticalConditions` confirms that the wind and the noise were the same. Save the seed with the results.
 
 ## 9. Figures and results
 
@@ -119,9 +119,10 @@ Do not use `rng("shuffle")` in experiments. For a controller comparison, generat
 | Closed-loop simulations | `results/simulations/<scenario>`, written by `saveSimulationResult` |
 | Data of other figures | `results/simulations`, written by `saveExperimentOutput` |
 | Parameter searches | `results/optimisation/<study>`, written by `saveStudy` |
+| Controller comparisons | `results/comparison/<experiment>`, written by `saveComparison` |
 
 - Name files `<experiment>_<content>_<controller>`, for example `wind_step_rotor_speed_fuzzy.png`. Use `comparison` instead of a controller name when both are shown.
-- Closed-loop simulations are named `<scenario>_<controller>_<date>_<time>.mat` and never replaced. The same applies to parameter searches. Figures and their data are replaced, because they can be drawn again.
+- Closed-loop simulations are named `<scenario>_<controller>_<date>_<time>.mat` and never replaced. The same applies to parameter searches and comparisons. Figures and their data are replaced, because they can be drawn again.
 - Use the common axes of `plotClosedLoopResults` for figures that will be compared by eye.
 - Every axis has a label with a unit. Every figure with more than one line has a legend.
 - Export with `exportgraphics`. Use PNG for documents and PDF for print.

@@ -84,12 +84,5 @@ metrics = calculatePerformanceMetrics(results, turbine, actuator, ...
 [score, parts] = calculateObjective(metrics, objective, item.hasSettlingTime);
 row = [table(item.name, item.group, item.hasSettlingTime, score, ...
     'VariableNames', ["Case", "Group", "HasSettlingTime", "Score"]), ...
-    nameColumns(parts, "Part"), nameColumns(metrics, "")];
-end
-
-function columns = nameColumns(values, prefix)
-%NAMECOLUMNS Turn a structure into a table row with names like PartSpeed.
-columns = struct2table(values);
-names = string(columns.Properties.VariableNames);
-columns.Properties.VariableNames = prefix + upper(extractBefore(names, 2)) + extractAfter(names, 1);
+    convertToTableRow(parts, "Part"), convertToTableRow(metrics)];
 end

@@ -66,8 +66,10 @@ else
 end
 
 % A rotor that stops is a result here and not a problem of the script.
-warningState = warning("off", "fuzzyPitch:simulateClosedLoop:leftTable");
+warningState = warning;
 restoreWarning = onCleanup(@() warning(warningState));
+warning("off", "fuzzyPitch:simulateClosedLoop:leftTable");
+warning("off", "fuzzyPitch:calculatePerformanceMetrics:incompleteSimulation");
 results = simulateExperiment(createExperiment(scenario, controller.type, ...
     ControllerConfig=controller.config, ActuatorConfig=actuator));
 metrics = calculatePerformanceMetrics(results, getTurbineParameters(), ...

@@ -122,6 +122,8 @@ Measured in R2026b, with two to four searches running in parallel:
 
 The first version of the PID search allowed only 260 candidates. It ended while the score was still falling, so the limit was raised to 550 before the final searches. The times differ because the number of parallel searches changed.
 
+The [evaluation report](../../reports/experiment_reports/performance_evaluation.md) compares the tuned controllers with each other and with the original ones, in winds that no search and no validation has used.
+
 These decisions keep the time low:
 
 | Measure | Effect |

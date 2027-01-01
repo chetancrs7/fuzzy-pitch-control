@@ -2,7 +2,7 @@
 
 This document defines what the finished project must do and how well it must do it. It also separates what exists today from what is only planned.
 
-**Current stage:** Milestone 10, controller tuning by search. Either the fuzzy or the PID controller regulates the turbine model in the same simulation. Performance metrics rate every run, and a search looks for better parameters of each controller. Other winds than those of the search then check the result. The formal comparison of the two controllers does not exist yet.
+**Current stage:** Milestone 11, performance evaluation. The original and the tuned versions of the fuzzy and the PID controller have been compared in 540 simulations with identical conditions. Neither controller is better everywhere. The [evaluation report](../../reports/experiment_reports/performance_evaluation.md) contains the results.
 
 ## 1. The problem in plain terms
 
@@ -61,6 +61,9 @@ It does this by *pitching* the blades, which means rotating each blade about its
 | F-29 | Search better parameters for either controller within bounds, and store every candidate | `config/optimisationConfig.m`, `src/optimisation`, `experiments/controller_optimisation` |
 | F-30 | Change scaling and membership functions while keeping the fuzzy system valid | `src/fis/setMembershipShape.m`, `src/fis/calculateMembershipOverlap.m`, `src/optimisation/checkCandidate.m` |
 | F-31 | Keep the original and the tuned parameters side by side and compare them in unseen winds | `config/tunedPidConfig.m`, `config/tunedFuzzyConfig.m`, `src/optimisation/compareConfigurations.m` |
+| F-32 | Simulate both controllers under identical conditions, check that they were identical, and keep failed runs | `config/comparisonConfig.m`, `src/comparison`, `experiments/controller_comparison` |
+| F-33 | Describe repeated simulations with statistics and test paired differences | `src/evaluation/calculateTrialStatistics.m`, `src/evaluation/calculateSignedRankPValue.m`, `src/evaluation/comparePairedTrials.m` |
+| F-34 | Create the tables and figures of the comparison from stored simulations | `src/evaluation/createPerformanceTables.m`, `experiments/controller_comparison/runComparisonReport.m` |
 
 ## 3. Functional requirements
 
@@ -78,19 +81,19 @@ Functional requirements describe what the system must do. The *Status* column sh
 | FR-08 | Provide a PID baseline with anti-windup | `src/controllers` | It closes the loop on the same plant and actuator as the fuzzy controller | **Done**. Its gains are tuned, but not for noise |
 | FR-09 | Support steady, step, ramp and turbulent wind profiles | `src/simulation` | Each profile is configurable and repeatable | **Done**, with a simplified turbulence model |
 | FR-10 | Support measurement noise, bias, delay and disturbances | `src/simulation` | Each effect can be switched on independently and repeated exactly | **Done** for noise, bias and filter. A fixed measurement delay is missing |
-| FR-11 | Calculate performance metrics | `src/evaluation` | Each metric is tested on a signal with a known answer | **Done**, except the execution time |
-| FR-12 | Compare the controllers under identical conditions | `src/evaluation`, `experiments` | Both controllers receive the same wind, noise, plant and actuator | Planned |
+| FR-11 | Calculate performance metrics | `src/evaluation` | Each metric is tested on a signal with a known answer | **Done** |
+| FR-12 | Compare the controllers under identical conditions | `src/comparison`, `src/evaluation` | Both controllers receive the same wind, noise, plant and actuator | **Done** for 21 wind situations. Changed turbine parameters are still missing |
 | FR-13 | Provide a Simulink version of the closed loop | `models` | It agrees with the MATLAB simulation within a documented tolerance | In progress: basic version with the fuzzy controller agrees, no sensor effects or PID controller |
 
 ### Performance metrics
 
-- **Speed regulation:** root-mean-square error (RMSE), integrated absolute error, maximum overshoot and settling time.
+- **Speed regulation:** root-mean-square error (RMSE), mean and integrated absolute error, maximum overshoot and settling time.
 - **Power regulation:** RMSE from rated power, and fluctuation in turbulent wind.
 - **Pitch use:** total blade movement, and average and maximum pitch rate.
 - **Limits:** time spent at an actuator limit, and how often a controller asks for more than the actuator can deliver. The simulated actuator enforces its limits, so counting violations of the actual blade angle would always give zero.
 - **Cost:** controller execution time per simulation step.
 
-[Tuning methodology](../controller_design/optimisation_methodology.md) defines each one. The execution time and the formal comparison are still planned.
+[Performance measures](../validation/performance_metrics.md) defines each one, and the [comparison method](../validation/controller_comparison_methodology.md) explains how the controllers are compared.
 
 The project must report measured results even where the PID baseline performs better.
 

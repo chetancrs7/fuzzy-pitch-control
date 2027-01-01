@@ -2,7 +2,7 @@
 
 A MATLAB and Simulink project to design a fuzzy logic controller for wind turbine blade pitch, and to compare it fairly with a conventional PID controller.
 
-> **Status: a fuzzy and a PID controller regulate the simulated turbine, one at a time, in the same simulation environment.** Both bring the rotor back to its rated speed after moderate wind changes from 12 to 25 m/s. Every run can be stored and repeated exactly. Turbulent wind, sensor noise, sensor bias and a speed filter can be switched on. Performance metrics have **not** been implemented, so there is no formal comparison of the two yet.
+> **Status: the fuzzy and the PID controller have been compared in 540 simulations with identical conditions. Neither is better everywhere.** PID is better after sudden wind changes and with a noisy speed sensor. The tuned fuzzy controller is more accurate in turbulence and gradual wind changes, as long as the sensor is exact. The results are valid for this simplified model only. See the [evaluation report](reports/experiment_reports/performance_evaluation.md).
 
 ## Overview
 
@@ -62,7 +62,8 @@ fuzzy-pitch-control/
 │   ├── actuator/      Blade pitch mechanism
 │   ├── simulation/    Closed loop, wind, turbulence and speed sensor
 │   ├── experiments/   Runs, stores and reports experiments
-│   ├── evaluation/    Performance metrics, plots and damping calculation
+│   ├── evaluation/    Performance metrics, statistics, tables and plots
+│   ├── comparison/    Runs all controllers in identical conditions
 │   ├── optimisation/  Search for better controller parameters
 │   └── utilities/     Shared helpers
 ├── experiments/       Checks of every module and closed-loop experiments
@@ -109,6 +110,36 @@ which evalfis -all
 
 `main` should end with `Project foundation: READY` and list any missing products. To set up a session without the full report, run `startup`. Its path changes last only until MATLAB closes.
 
+## Fuzzy or PID? The comparison
+
+Four configurations faced the same 21 wind situations with the same random numbers: both controllers, each with its original and its tuned settings. Speed error (root mean square) in % of rated speed, where smaller is better:
+
+| Situation | Fuzzy, original | PID, original | Fuzzy, tuned | PID, tuned |
+|---|---|---|---|---|
+| Sudden increase, 14 to 16 m/s | 0.87 | **0.53** | 1.11 | 0.58 |
+| Sudden drop, 25 to 13 m/s | 12.7 | **5.0** | rotor lost | 5.2 |
+| Gradual increase, 13 to 20 m/s | 0.15 | 0.31 | **0.03** | 0.29 |
+| Turbulence, mean 20 m/s | 0.50 | 0.50 | **0.16** | 0.51 |
+| Strong sensor noise | 3.29 | 1.05 | 1.61 | **0.34** |
+| Strong noise with a filter | 2.06 | **0.38** | 3.98 | 0.59 |
+| Turbulence, noise and sensor bias | 4.66 | 1.93 | 3.88 | **1.21** |
+
+*(Mean of 20 seeds for the situations with turbulence or noise)*
+
+![Tuned fuzzy against tuned PID](reports/experiment_reports/figures/comparison_overview_B.png)
+
+- **The advantage in turbulence comes from a stronger reaction, not from fuzzy logic itself.** A PID controller with the same strength was just as accurate there, and useless with noise.
+- **Noise makes both fuzzy controllers hold a wrong speed,** because their rules treat rising and falling speed differently.
+- **The fuzzy controller needs about 25 times as much calculation time** in MATLAB. Both are far below the time step.
+
+Repeat everything, which takes about two hours:
+
+```matlab
+run("experiments/controller_comparison/runAllComparisonExperiments.m")
+```
+
+The [evaluation report](reports/experiment_reports/performance_evaluation.md) contains all results with their statistics and limits. [How the controllers are compared](docs/validation/controller_comparison_methodology.md) explains the method, and [performance measures](docs/validation/performance_metrics.md) every number.
+
 ## Closed-loop simulation
 
 Describe an experiment, run it and store it with everything needed to repeat it:
@@ -135,7 +166,7 @@ Lowest and highest rotor speed in the five scenarios, with a reference of 12.100
 | Gradual decrease from 20 to 13 m/s | 12.028 to 12.100 rpm | 12.047 to 12.184 rpm |
 | Four changes between 14 and 18 m/s | 11.564 to 12.412 rpm | 11.756 to 12.446 rpm |
 
-These numbers do not rate the controllers. They belong to the original parameters, the sensor is exact, and the scenarios are few.
+These numbers do not rate the controllers. They belong to the original parameters, the sensor is exact, and the scenarios are few. The [comparison](#fuzzy-or-pid-the-comparison) does.
 
 Run every scenario with both controllers and check the simulation itself:
 
@@ -216,7 +247,7 @@ A search looks for better parameters of either controller. It weighs speed error
 | PID, original → tuned | 0.747 → 0.650 | 0.915 → 0.758 | 6 of 13 cases, all with a noisy sensor except one | Less damping: 0.30 instead of 0.41 |
 | Fuzzy, original → tuned | 1.026 → 0.748 | 1.232 → 1.124 | 9 of 13 cases, mainly turbulence and noise | Swings without end when the sensor signal is filtered |
 
-*(Smaller is better. Compare each controller only with itself. This is not the formal comparison)*
+*(Smaller is better. Compare each controller only with itself. The formal comparison has its own section)*
 
 **The original parameters stay the default**, because both tuned versions lose something important. They can be used on request:
 
@@ -329,21 +360,21 @@ The [fuzzy system design](docs/controller_design/fuzzy_system_design.md) explain
 | Simulation environment: repeatable experiments, five scenarios, storage and checks | Done |
 | Turbulent wind, sensor noise, bias and filter, with seven repeatable experiments | Done |
 | Performance metrics and controller tuning by search, with validation in unseen winds | Done |
-| Formal comparison of the controllers | Not started |
+| Formal comparison of the controllers, with statistics and causes | Done |
 
 ## Future milestones
 
 This order is provisional:
 
-1. Formal comparison of the controllers
-2. Robustness tests with changed turbine parameters
-3. Simulink model with both controllers
-4. Technical report and presentation
+1. Validation of the complete system, and tests with changed turbine parameters
+2. Simulink model with both controllers
+3. Technical report and presentation
 
 OpenFAST integration is an optional extension after these.
 
 ## Documentation
 
+- **[Evaluation report: fuzzy or PID?](reports/experiment_reports/performance_evaluation.md)** with its [method](docs/validation/controller_comparison_methodology.md) and its [performance measures](docs/validation/performance_metrics.md)
 - [Project requirements](docs/engineering/project_requirements.md)
 - [System architecture](docs/architecture/system_architecture.md) and [closed-loop architecture](docs/architecture/closed_loop_architecture.md)
 - [Closed-loop simulation](docs/engineering/closed_loop_simulation.md), [scenarios](docs/engineering/simulation_scenarios.md), [validation](docs/engineering/simulation_validation.md) and [methodology](docs/engineering/simulation_methodology.md)

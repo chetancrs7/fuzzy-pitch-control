@@ -2,7 +2,7 @@
 
 This document explains the PID pitch controller: what each part does, how it is protected against windup, and how it is configured.
 
-> **The PID controller is the conventional baseline of this project.** It regulates the simulated turbine from 12 to 25 m/s. Its gains are tuned but not proven to be optimal, and nothing here compares it with the fuzzy controller. That belongs to a later milestone.
+> **The PID controller is the conventional baseline of this project.** It regulates the simulated turbine from 12 to 25 m/s. Its gains are tuned but not proven to be optimal, and nothing here compares it with the fuzzy controller. The [evaluation report](../../reports/experiment_reports/performance_evaluation.md) does that.
 
 [PID tuning](pid_tuning.md) explains where the gains come from and shows the results.
 
