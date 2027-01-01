@@ -29,7 +29,7 @@ for name = names
     outputName = "closed_loop_" + name + "_" + controller.name;
 
     overview = saveExperimentOutput(outputName, ...
-        plotClosedLoopResults(results.(name), scenario.title), data);
+        plotClosedLoopResults(results.(name), scenario.title, AxisLimits="fitted"), data);
     contributions = saveExperimentOutput(outputName + "_contributions", ...
         plotPidSignals(results.(name), scenario.title), data);
 
