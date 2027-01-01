@@ -28,17 +28,12 @@ results = struct();
 for name = names
     for type = lower(controllerTypes)
         experiment = createExperiment(name, type);
-        simulation = simulateExperiment(experiment);
+        [simulation, files] = runAndStoreExperiment(experiment);
         results.(name).(type) = simulation;
+
         runTitle = experiment.title + ", " + replace(type, "pid", "PID") + " controller";
-
-        dataPath = saveSimulationResult(experiment, simulation);
-        figureHandle = plotClosedLoopResults(simulation, runTitle);
-        figurePath = saveProjectFigure(name + "_" + type + "_overview", figureHandle);
-        close(figureHandle);
-
         printRun(experiment, simulation, runTitle);
-        fprintf("  Data:   %s\n  Figure: %s\n", dataPath, figurePath);
+        fprintf("  Data:   %s\n  Figure: %s\n", files.data, files.figure);
     end
 end
 end
