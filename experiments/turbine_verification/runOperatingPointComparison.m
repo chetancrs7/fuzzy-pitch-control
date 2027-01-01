@@ -38,12 +38,7 @@ PublishedSensitivity = published.pitchSensitivity * pi / 180 * 1e-6;
 % Time constant of the uncontrolled rotor: after a small disturbance, about 63 %
 % of the speed error is gone after this time. A positive value means that the
 % rotor returns to its operating point without a controller.
-speedStep = 1e-3; % rad/s
-torqueAt = @(speed) calculateAerodynamics(turbine, WindSpeed, ...
-    repmat(speed, size(WindSpeed)), steadyPitch).torque;
-torqueSlope = (torqueAt(turbine.ratedRotorSpeed + speedStep) - ...
-    torqueAt(turbine.ratedRotorSpeed - speedStep)) / (2 * speedStep);
-TimeConstant = turbine.drivetrainInertia ./ (turbine.rotorDamping - torqueSlope);
+TimeConstant = 1 ./ linearizeTurbine(turbine, WindSpeed).selfCorrection;
 
 comparison = table(WindSpeed, PublishedPitchDeg, ModelPitchDeg, DifferenceDeg, ...
     PublishedSensitivity, ModelSensitivity, TimeConstant);

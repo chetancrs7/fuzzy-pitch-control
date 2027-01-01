@@ -215,14 +215,14 @@ The automated tests are in `tests/unit/PitchActuatorParametersTest.m`, `tests/un
 
 **How large is the lag?** NREL's pitch controller is designed for changes at about 0.6 rad/s. A lag of 0.3 s delays such changes by about 10° of a full 360° cycle. That is noticeable but manageable. A controller designed to react several times faster would lose much more.
 
-**It keeps the comparison fair.** The fuzzy and PID controllers will use the same actuator. A controller that requests 30°/s gains nothing over one that requests 8°/s. `isRateLimited` and `isAngleLimited` will show how often each controller asks for more than the hardware can deliver.
+**It keeps the comparison fair.** The fuzzy and PID controllers use the same actuator. A controller that requests 30°/s gains nothing over one that requests 8°/s. `isAngleLimited` shows how often the blades stop at 0° or 90°. `isRateLimited` stays false for both controllers, because neither requests more than 8°/s: the scaled fuzzy output ends there, and the PID controller limits itself so that its integral can stop in time. Its recorded signal `isOutputLimited` shows how often that happens.
 
 ### Connecting a controller
 
 Both controllers must return a **pitch rate in deg/s**.
 
 - The *fuzzy controller* produces a rate directly from its rules.
-- A *PID controller* usually produces an angle. It can be written in its *rate form* instead, in which the proportional part uses the trend of the error and the integral part uses the error itself. These are the same two inputs that the fuzzy controller uses.
+- A *PID controller* usually produces an angle. In this project it produces a rate as well. This shifts the role of its three parts, as the [PID controller](../controller_design/pid_controller.md) document explains.
 
 In both cases, the actuator does the integration and stops at the limits. The controller does not need its own copy of the pitch angle, which removes the most common cause of windup.
 

@@ -46,8 +46,9 @@ if ~isempty(blockingProducts)
     fprintf("Install to use the parts that need it: %s\n", ...
         join(blockingProducts, ", "));
 end
-fprintf("The fuzzy controller regulates the turbine in a closed loop. Run it with:\n");
+fprintf("The fuzzy or the PID controller regulates the turbine in a closed loop. Run them with:\n");
 fprintf("  run(""experiments/fuzzy_closed_loop/runAllClosedLoopExperiments.m"")\n");
+fprintf("  run(""experiments/pid_controller/runAllPidExperiments.m"")\n");
 fprintf("The experiments of the single parts are:\n");
 fprintf("  run(""experiments/turbine_verification/runAllTurbineExperiments.m"")\n");
 fprintf("  run(""experiments/actuator_verification/runAllActuatorExperiments.m"")\n");

@@ -7,7 +7,7 @@ function results = simulateClosedLoop(turbine, actuator, controller, wind, durat
 %     turbine    - Structure from getTurbineParameters.
 %     actuator   - Structure from getPitchActuatorParameters.
 %     controller - Structure with the fields name, initialState and update, for
-%                  example from createFuzzyController.
+%                  example from createController.
 %     wind       - Profile from createWindProfile or createInputProfile (m/s).
 %     duration   - Simulated time (s).
 %

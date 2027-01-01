@@ -2,7 +2,7 @@
 
 This document defines what the finished project must do and how well it must do it. It also separates what exists today from what is only planned.
 
-**Current stage:** Milestone 06, fuzzy controller integration. The fuzzy controller regulates the turbine model in a closed-loop simulation. The PID controller, sensor effects, turbulent wind and performance metrics do not exist yet.
+**Current stage:** Milestone 07, PID baseline controller. Either the fuzzy or the PID controller regulates the turbine model in the same closed-loop simulation. Sensor effects, turbulent wind, performance metrics and the comparison do not exist yet.
 
 ## 1. The problem in plain terms
 
@@ -47,6 +47,9 @@ It does this by *pitching* the blades, which means rotating each blade about its
 | F-15 | Simulate turbine, actuator and controller in a closed loop | `src/simulation/simulateClosedLoop.m`, `experiments/fuzzy_closed_loop` |
 | F-16 | Describe constant, step and ramp wind, and four ready scenarios | `src/simulation/createWindProfile.m`, `config/simulationConfig.m` |
 | F-17 | Create a basic Simulink version of the closed loop | `models/buildClosedLoopModel.m` |
+| F-18 | Calculate a pitch-rate command with a PID controller, including anti-windup and a derivative filter | `config/pidConfig.m`, `src/controllers/updatePidController.m` |
+| F-19 | Choose the controller through the configuration | `src/controllers/createController.m`, `config/simulationConfig.m` |
+| F-20 | Derive PID gains from the turbine model and calculate their damping | `src/controllers/calculatePidGains.m`, `src/evaluation/calculateLoopDamping.m`, `experiments/pid_controller` |
 
 ## 3. Functional requirements
 
@@ -61,12 +64,12 @@ Functional requirements describe what the system must do. The *Status* column sh
 | FR-05 | Calculate generated electrical power | `src/turbine` | Drivetrain and generator assumptions are documented and tested | **Done** |
 | FR-06 | Model blade pitch behaviour, including angle limits, rate limits and response lag | `src/actuator` | Tests show that the blade angle and rate never exceed their limits | **Done** |
 | FR-07 | Control pitch with a Type-1 Mamdani fuzzy inference system | `src/fis`, `src/controllers` | Every rule is tested and the controller closes the loop | **Done**, with known weaknesses |
-| FR-08 | Provide a PID baseline with anti-windup | `src/controllers` | It closes the loop on the same plant and actuator as the fuzzy controller | Planned |
+| FR-08 | Provide a PID baseline with anti-windup | `src/controllers` | It closes the loop on the same plant and actuator as the fuzzy controller | **Done**. Its gains are tuned, but not tested with noise or turbulence |
 | FR-09 | Support steady, step, ramp and turbulent wind profiles | `src/simulation` | Each profile is configurable and repeatable | In progress: turbulent wind is missing |
 | FR-10 | Support measurement noise, bias, delay and disturbances | `src/simulation` | Each effect can be switched on independently and repeated exactly | Planned |
 | FR-11 | Calculate performance metrics | `src/evaluation` | Each metric is tested on a signal with a known answer | Planned |
 | FR-12 | Compare the controllers under identical conditions | `src/evaluation`, `experiments` | Both controllers receive the same wind, noise, plant and actuator | Planned |
-| FR-13 | Provide a Simulink version of the closed loop | `models` | It agrees with the MATLAB simulation within a documented tolerance | In progress: basic version agrees, no sensor effects or PID controller |
+| FR-13 | Provide a Simulink version of the closed loop | `models` | It agrees with the MATLAB simulation within a documented tolerance | In progress: basic version with the fuzzy controller agrees, no sensor effects or PID controller |
 
 ### Planned performance metrics
 

@@ -54,7 +54,7 @@ The second effect decides how long the step may be:
 | 0.1 s | 12.4556 rpm | 11.5732 rpm | 0.070 rpm |
 | 0.2 s | 12.4888 rpm | 11.4845 rpm | 0.163 rpm |
 
-*(Wind step from 14 to 16 m/s, from `runTimeStepCheck.m`)*
+*(Fuzzy controller, wind step from 14 to 16 m/s, from `runTimeStepCheck.m`. [PID tuning](../controller_design/pid_tuning.md) gives the values for the PID controller.)*
 
 Half the step changes the result by 0.005 rpm, which is about 1 % of the deviations being studied. A step of 0.0125 s is therefore short enough. **Results with different time steps must not be compared with each other.**
 
@@ -89,14 +89,14 @@ Turbulent wind and sensor noise belong to a later milestone.
 ## 5. Simulation procedure
 
 1. `simulationConfig` supplies the scenario and the time step.
-2. `simulateScenario` creates the wind profile and the models, and starts the engine.
+2. `simulateScenario` creates the wind profile and the models, and starts the engine. `createController` supplies the fuzzy or the PID controller. Everything else is the same for both.
 3. `simulateClosedLoop` checks the inputs, sets the start values and runs the loop. The [closed-loop architecture](../architecture/closed_loop_architecture.md) explains each step.
 4. It calculates power and torque from the recorded states, and checks that every turbine signal is finite.
 5. The experiment scripts draw the figures and save them with the data.
 
 ```matlab
 startup
-results = simulateScenario("wind_step", createFuzzyController());
+results = simulateScenario("wind_step", createController("fuzzy"));   % or "pid"
 ```
 
 A new scenario needs one more entry in `simulationConfig`, or can be simulated directly:
@@ -117,7 +117,9 @@ results = simulateClosedLoop(getTurbineParameters(), getPitchActuatorParameters(
 | Rotor | `rotorSpeed`, `referenceRotorSpeed`, `speedError` (rad/s), `rotorSpeedRpm`, `referenceRotorSpeedRpm` (rpm), `angularAcceleration` (rad/s²) |
 | Blades | `pitchRateCommandDeg`, `pitchRateDeg` (°/s), `pitchAngleDeg` (°), `pitchAngle` (rad), `isRateLimited`, `isAngleLimited` |
 | Power and torque | `aerodynamicPower`, `electricalPower` (W), `aerodynamicTorque`, `generatorTorque` (N·m), `tipSpeedRatio`, `powerCoefficient` |
-| Inside the controller | `controller.speedErrorRate` (rad/s²), `controller.speedErrorNorm`, `controller.errorRateNorm`, `controller.pitchRateCommandNorm` and more |
+| Inside both controllers | `controller.speedErrorRate` (rad/s²) |
+| Only fuzzy | `controller.speedErrorNorm`, `controller.errorRateNorm`, `controller.pitchRateCommandNorm` and more |
+| Only PID | `controller.proportionalDeg`, `controller.integralDeg`, `controller.derivativeDeg`, `controller.unlimitedCommandDeg` (°/s), `controller.filteredErrorRate` (rad/s²), `controller.isOutputLimited`, `controller.isIntegralHeld` |
 | About the run | `isComplete`, `stopReason`, `controllerName` |
 
 Three details matter when reading the data:
@@ -131,9 +133,9 @@ The experiments save the data in `results/simulations` together with all setting
 ## 7. Known limitations
 
 - **No proof of stability.** The loop settles in every tested case with above-rated wind and changes of up to 2 m/s. Other cases may behave differently.
-- **Four short scenarios** are not a complete evaluation. There are no performance metrics and no comparison with another controller yet.
+- **Four short scenarios** are not a complete evaluation. There are no performance metrics and no comparison of the two controllers yet.
 - **Ideal measurements.** Noise is likely to matter, because the controller calculates a trend from two values that are 0.0125 s apart.
-- **Extreme wind changes leave the range of the model.** After a sudden drop from 25 to 12 m/s, the rotor slows down until the simulation stops. See [fuzzy controller integration](../controller_design/fuzzy_controller_integration.md).
+- **Extreme wind changes leave the range of the model.** With the fuzzy controller, a sudden drop from 25 to 12 m/s slows the rotor down until the simulation stops. See [fuzzy controller integration](../controller_design/fuzzy_controller_integration.md).
 - **The model is a simplified turbine.** A controller that works here has passed a first test only.
 
 ## 8. Reproduce the experiments
@@ -153,4 +155,8 @@ run("experiments/fuzzy_closed_loop/runAllClosedLoopExperiments.m")
 | `runTimeStepCheck.m` | Integration error, time step and calculation time |
 | `runSimulinkComparison.m` | Differences between Simulink and MATLAB |
 
-They are in `experiments/fuzzy_closed_loop`, and each one can be run alone.
+They are in `experiments/fuzzy_closed_loop`, and each one can be run alone. The scripts for the PID controller are in `experiments/pid_controller`, and [PID tuning](../controller_design/pid_tuning.md) lists them:
+
+```matlab
+run("experiments/pid_controller/runAllPidExperiments.m")
+```

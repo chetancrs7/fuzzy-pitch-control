@@ -9,9 +9,9 @@ This document explains how turbine, controller and actuator work together: what 
                      |
                      v
           +---------------------+   rotor speed    +---------------------+
-   +----> |    Wind turbine     | ---------------> |  Fuzzy controller   |
-   |      |  aerodynamics and   |                  |  error, trend,      |
-   |      |  rotor dynamics     |                  |  fuzzy system       |
+   +----> |    Wind turbine     | ---------------> |     Controller      |
+   |      |  aerodynamics and   |                  |  error and trend,   |
+   |      |  rotor dynamics     |                  |  fuzzy or PID       |
    |      +---------------------+                  +---------------------+
    |                                                          |
    | actual pitch angle                    pitch-rate command |
@@ -31,19 +31,39 @@ This document explains how turbine, controller and actuator work together: what 
 |---|---|---|---|---|
 | Wind turbine | Rotor speed | Wind speed, actual pitch angle | Rotor speed, torque, power | `src/turbine` |
 | Fuzzy controller | Previous error and time | Rotor speed, reference, time | Pitch-rate command (°/s) | `src/controllers`, `src/fis` |
+| PID controller | The same, plus integral and filtered trend | Rotor speed, reference, time | Pitch-rate command (°/s) | `src/controllers` |
 | Pitch actuator | Pitch angle and pitch rate | Pitch-rate command (°/s) | Actual pitch angle (rad) | `src/actuator` |
 | Simulation engine | Nothing between runs | All of the above, wind, start values | Recorded signals | `src/simulation` |
 
 - **Turbine:** converts wind, speed and pitch into torque. The difference to the generator torque speeds the rotor up or slows it down. See [turbine model](../engineering/turbine_model.md).
-- **Controller:** see [fuzzy controller integration](../controller_design/fuzzy_controller_integration.md).
+- **Controller:** exactly one of the two runs in a simulation. See [fuzzy controller integration](../controller_design/fuzzy_controller_integration.md) and [PID controller](../controller_design/pid_controller.md).
 - **Actuator:** turns a request into a real movement, with limits of 8°/s and 0 to 90° and a lag of 0.3 s. See [pitch actuator model](../engineering/pitch_actuator_model.md).
 
-### The engine does not know that the controller is fuzzy
+### Choosing the controller
 
-It only needs three things from a controller: `name`, `initialState` and `update`. This has two benefits:
+`createController` builds the controller, and the engine receives the result:
 
-- The PID controller can use the same engine later, which keeps the comparison fair.
+```
+controllerType ----> createController ----> createFuzzyController or createPidController
+"fuzzy" or "pid"                                              |
+                                                              v
+                     simulateScenario ----> simulateClosedLoop(..., controller, ...)
+```
+
+```matlab
+results = simulateScenario("wind_step");                            % as configured
+results = simulateScenario("wind_step", createController("pid"));   % chosen here
+```
+
+The default is `"fuzzy"`. To change it for every simulation that does not name a controller, set `controllerType` in `config/simulationConfig.m`. Upper and lower case make no difference.
+
+**The engine does not know which controller is running.** It only needs three things: `name`, `initialState` and `update`. In object-oriented terms, this is an *interface*, and `createController` is a *factory*. This has three benefits:
+
+- Both controllers receive the same rotor speed, reference and time at the same moment, and both send their command to the same actuator.
+- There is only one simulation engine. Its calculation did not change for the PID controller.
 - The engine can be tested with a trivial controller, such as "always 2°/s", for which the right answer is known.
+
+**The results have the same format.** Every signal outside the controller has the same name for both. `results.controller` contains what is specific to the type, such as the normalised inputs of the fuzzy system or the three contributions of the PID controller.
 
 ## 3. One step of the simulation
 
@@ -157,4 +177,4 @@ This is more than a comfort feature. The model uses standard blocks, another sol
 
 ### What is still missing
 
-The model is a basic version. It has fixed scenarios, no sensor effects and no PID controller, and it returns only four signals. The MATLAB code remains the reference.
+The model is a basic version. It has fixed scenarios, no sensor effects and only the fuzzy controller, and it returns only four signals. The MATLAB code remains the reference.
