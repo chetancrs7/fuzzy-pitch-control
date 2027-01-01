@@ -7,8 +7,8 @@ function figurePath = saveExperimentOutput(name, figureHandle, data)
 %   every closed-loop simulation.
 %
 %   The metadata records the MATLAB release, the Git version, the time and the
-%   settings of the turbine, actuator, controllers and simulation, so that a
-%   result can be traced to its code.
+%   settings of the turbine, actuator, controllers, disturbances and simulation,
+%   so that a result can be traced to its code.
 
 arguments
     name (1,1) string
@@ -24,6 +24,8 @@ metadata.actuatorConfig = actuatorConfig();
 metadata.fuzzyConfig = fuzzyConfig();
 metadata.pidConfig = pidConfig();
 metadata.simulationConfig = simulationConfig();
+metadata.disturbanceConfig = disturbanceConfig();
+metadata.experimentConfig = experimentConfig();
 
 projectRoot = string(fileparts(fileparts(fileparts(mfilename('fullpath')))));
 save(fullfile(projectRoot, "results", "simulations", name + ".mat"), "data", "metadata");

@@ -4,6 +4,7 @@ classdef ExperimentConfigurationTest < matlab.unittest.TestCase
 
     properties (TestParameter)
         controllerType = {"fuzzy", "pid"}
+        scenarioName = {"wind_step", "combined_disturbances"}
     end
 
     methods (TestClassSetup)
@@ -78,18 +79,19 @@ classdef ExperimentConfigurationTest < matlab.unittest.TestCase
             testCase.verifyEqual(results.time(end), 12);
         end
 
-        function simulationReadsNothingButTheExperiment(testCase, controllerType)
+        function simulationReadsNothingButTheExperiment(testCase, controllerType, scenarioName)
             % A stored experiment must give the same result after any change of
             % the project settings. Here, reading them causes an error.
             testCase.assumeTrue(controllerType == "pid" || ~isempty(which("mamfis")), ...
                 "Fuzzy Logic Toolbox is not installed.");
-            experiment = createExperiment("wind_step", controllerType, Duration=12);
+            experiment = createExperiment(scenarioName, controllerType, Duration=12);
             expected = simulateExperiment(experiment);
             folder = testCase.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture).Folder;
-            for name = ["simulationConfig", "pidConfig", "fuzzyConfig", "turbineConfig", "actuatorConfig"]
-                writelines(["function config = " + name + "()", ...
+            for file = ["simulationConfig", "experimentConfig", "disturbanceConfig", "pidConfig", ...
+                    "fuzzyConfig", "turbineConfig", "actuatorConfig"]
+                writelines(["function config = " + file + "()", ...
                     "error(""test:settingsWereRead"", ""The project settings were read."");", "end"], ...
-                    fullfile(folder, name + ".m"));
+                    fullfile(folder, file + ".m"));
             end
             testCase.applyFixture(matlab.unittest.fixtures.PathFixture(folder));
             testCase.verifyError(@() createExperiment("wind_step", "pid"), "test:settingsWereRead");
