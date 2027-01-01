@@ -16,13 +16,24 @@ end
 
 common = [ ...
     "time", "s", "system", "Time since the start"
-    "windSpeed", "m/s", "system", "Wind speed averaged over the rotor"
-    "rotorSpeed", "rad/s", "system", "Rotor speed"
-    "rotorSpeedRpm", "rpm", "system", "Rotor speed"
+    "windSpeed", "m/s", "wind", "Wind speed that acts on the rotor"
+    "meanWindSpeed", "m/s", "wind", "Wind speed without turbulence"
+    "turbulence", "m/s", "wind", "Wind speed minus mean wind speed"
+    "turbulenceIntensity", "-", "wind", "Configured standard deviation at one point, divided by the mean"
+    "rotorSpeed", "rad/s", "system", "Actual rotor speed"
+    "rotorSpeedRpm", "rpm", "system", "Actual rotor speed"
     "referenceRotorSpeed", "rad/s", "system", "Rotor speed to hold"
     "referenceRotorSpeedRpm", "rpm", "system", "Rotor speed to hold"
-    "speedError", "rad/s", "system", "Rotor speed minus reference"
+    "speedError", "rad/s", "system", "Actual rotor speed minus reference"
     "angularAcceleration", "rad/s^2", "system", "Rotor acceleration"
+    "sensorNoise", "rad/s", "sensor", "Random measurement error"
+    "sensorBias", "rad/s", "sensor", "Constant measurement error, while it is present"
+    "measuredRotorSpeed", "rad/s", "sensor", "Actual rotor speed plus noise and bias"
+    "measuredRotorSpeedRpm", "rpm", "sensor", "Actual rotor speed plus noise and bias"
+    "isFilterActive", "-", "sensor", "The measurement is filtered"
+    "filteredRotorSpeed", "rad/s", "sensor", "Filter output, which the controller receives"
+    "filteredRotorSpeedRpm", "rpm", "sensor", "Filter output, which the controller receives"
+    "measurementError", "rad/s", "sensor", "Speed that the controller receives minus actual speed"
     "controllerOutputDeg", "deg/s", "controller", "Raw output, before the limit of the controller"
     "pitchRateCommandDeg", "deg/s", "controller", "Limited output, requested from the actuator"
     "pitchRateDeg", "deg/s", "actuator", "Actual pitch rate"
@@ -39,7 +50,7 @@ common = [ ...
 
 inner = [ ...
     "time", "s", "Time of the controller update"
-    "speedError", "rad/s", "Speed error that the controller calculated"
+    "speedError", "rad/s", "Speed error that the controller calculated from the measurement"
     "speedErrorRate", "rad/s^2", "Trend of the error from two measurements"];
 if controllerType == "fuzzy"
     inner = [inner
