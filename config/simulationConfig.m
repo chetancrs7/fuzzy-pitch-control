@@ -1,11 +1,14 @@
 function config = simulationConfig()
 %SIMULATIONCONFIG Settings of the closed-loop simulation.
-%   CONFIG = SIMULATIONCONFIG() returns the time step and the wind scenarios.
-%   None of these values describes the turbine or the controller.
+%   CONFIG = SIMULATIONCONFIG() returns the time step, the selected controller
+%   and the wind scenarios. The design values of the controllers are in
+%   fuzzyConfig and pidConfig.
 %
 %   Fields:
-%     timeStep  - Time between two controller updates (s).
-%     scenarios - Structure array with one element per wind scenario:
+%     timeStep       - Time between two controller updates (s).
+%     controllerType - Controller that createController builds by default:
+%                      "fuzzy" or "pid".
+%     scenarios      - Structure array with one element per wind scenario:
 %       name              - Short name, used to select it and in file names.
 %       title             - Description for figures.
 %       windType          - "constant", "step" or "ramp".
@@ -20,6 +23,9 @@ function config = simulationConfig()
 
 % The controller and the actuator share one time step, so it is stored once.
 config.timeStep = actuatorConfig().simulation.sampleTime; % s
+
+% Every scenario, limit and model is the same for both controllers.
+config.controllerType = "fuzzy";
 
 % In constant wind, a rotor that starts at rated speed would stay there. The
 % start at 105 % shows whether the controller brings it back.
