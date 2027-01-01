@@ -143,6 +143,27 @@ classdef ClosedLoopEngineTest < matlab.unittest.TestCase
             testCase.verifyLessThan(errors(3), 1e-6); % rad/s
         end
 
+        function rawOutputIsRecordedBeforeTheLimit(testCase)
+            % A controller reports it in a field of its state. Without this
+            % field, there is no limit and both signals are equal.
+            limited = plannedController(@(time) 2);
+            limited.initialState.unlimitedCommandDeg = 5;
+            results = testCase.simulate(limited, testCase.ConstantWind, 1);
+            testCase.verifyEqual(unique(results.controllerOutputDeg), 5);
+            testCase.verifyEqual(unique(results.pitchRateCommandDeg), 2);
+
+            results = testCase.simulate(plannedController(@(time) sin(time)), testCase.ConstantWind, 1);
+            testCase.verifyEqual(results.controllerOutputDeg, results.pitchRateCommandDeg);
+        end
+
+        function brokenControllerIsNamedInTheError(testCase)
+            for wrongCommand = {NaN, Inf, [1 2], [], 1i, "fast"}
+                controller = plannedController(@(time) wrongCommand{1});
+                testCase.verifyError(@() testCase.simulate(controller, testCase.ConstantWind, 1), ...
+                    "fuzzyPitch:simulateClosedLoop:invalidCommand");
+            end
+        end
+
         function leavingTheAerodynamicDataStopsTheSimulation(testCase)
             % The actuator can pass 30 degrees, where the table ends. Closed
             % blades in weak wind let the rotor slow down until the table ends.
@@ -177,6 +198,10 @@ classdef ClosedLoopEngineTest < matlab.unittest.TestCase
                 "fuzzyPitch:simulateClosedLoop:initialStateOutOfRange");
             testCase.verifyError(@() testCase.simulate(controller, wind, 5, TimeStep=0), ...
                 "MATLAB:validators:mustBePositive");
+            testCase.verifyError(@() testCase.simulate(controller, wind, 5, TimeStep=-0.01), ...
+                "MATLAB:validators:mustBePositive");
+            testCase.verifyError(@() testCase.simulate(controller, wind, 5, TimeStep=6), ...
+                "fuzzyPitch:simulateClosedLoop:timeStepTooLong");
             testCase.verifyError(@() testCase.simulate(controller, wind, NaN), ...
                 "MATLAB:validators:mustBeFinite");
         end

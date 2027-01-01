@@ -28,6 +28,7 @@ function results = simulateClosedLoop(turbine, actuator, controller, wind, durat
 %   results.time(k), from the initial state to the last moment:
 %     - all signals of collectTurbineSignals
 %     - referenceRotorSpeed (rad/s), referenceRotorSpeedRpm, speedError (rad/s)
+%     - controllerOutputDeg (deg/s): command before the limit of the controller
 %     - pitchRateCommandDeg (deg/s): calculated at this moment, applied after it
 %     - pitchAngleDeg (deg), pitchRateDeg (deg/s): actual motion of the blades
 %     - isRateLimited, isAngleLimited: status of the step that ends here
@@ -52,6 +53,11 @@ arguments
 end
 
 checkWindAndController(wind, controller);
+if options.TimeStep > duration
+    error("fuzzyPitch:simulateClosedLoop:timeStepTooLong", ...
+        "The time step of %g s is longer than the simulated time of %g s.", ...
+        options.TimeStep, duration);
+end
 if isempty(options.InitialPitchAngle)
     options.InitialPitchAngle = findSteadyPitchAngle(turbine, wind.valueAt(0));
 end
@@ -83,6 +89,7 @@ lastIndex = sampleCount;
 for index = 1:sampleCount
     [controllerState, command] = controller.update( ...
         controllerState, rotorSpeed(index), options.ReferenceRotorSpeed, time(index));
+    checkCommand(command, controller.name, time(index));
     pitchRateCommandDeg(index) = command;
     controllerStates(index) = controllerState;
     if index == sampleCount
@@ -117,6 +124,11 @@ results.pitchRateDeg = rad2deg(pitchRate(rows));
 results.isRateLimited = isRateLimited(rows);
 results.isAngleLimited = isAngleLimited(rows);
 results.controller = convertToColumns(controllerStates(rows));
+% Only a controller with its own limit has a second value.
+results.controllerOutputDeg = results.pitchRateCommandDeg;
+if isfield(results.controller, "unlimitedCommandDeg")
+    results.controllerOutputDeg = results.controller.unlimitedCommandDeg;
+end
 results.controllerName = controller.name;
 results.isComplete = lastIndex == sampleCount;
 results.stopReason = stopReason;
@@ -133,6 +145,15 @@ end
 if ~all(isfield(controller, ["name", "initialState", "update"]))
     error("fuzzyPitch:simulateClosedLoop:invalidController", ...
         "The controller needs the fields name, initialState and update.");
+end
+end
+
+function checkCommand(command, controllerName, time)
+%CHECKCOMMAND Say which controller failed and when, before the error spreads.
+if ~(isnumeric(command) && isscalar(command) && isreal(command) && isfinite(command))
+    error("fuzzyPitch:simulateClosedLoop:invalidCommand", ...
+        "The ""%s"" controller did not return one finite pitch rate at %.4f s.", ...
+        controllerName, time);
 end
 end
 
