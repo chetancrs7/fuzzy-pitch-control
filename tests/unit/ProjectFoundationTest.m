@@ -160,6 +160,9 @@ classdef ProjectFoundationTest < matlab.unittest.TestCase
                 files = dir(fullfile(folder, "*.m"));
                 for name = erase(string({files.name}), ".m")
                     matches = string(which(name, "-all"));
+                    % A folder with a plus sign is a namespace. Its functions are
+                    % called with the name of the namespace, so nothing is hidden.
+                    matches = matches(~contains(matches, filesep + "+"));
                     if any(contains(matches, matlabroot) | startsWith(matches, "built-in"))
                         conflicts(end + 1) = name; %#ok<AGROW>
                     end
