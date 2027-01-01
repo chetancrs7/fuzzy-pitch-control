@@ -31,6 +31,45 @@ classdef WindProfileTest < matlab.unittest.TestCase
             testCase.verifyEqual(wind.valueAt([0; 30; 80]), [20; 16.5; 13], AbsTol=1e-12);
         end
 
+        function sequenceCombinesJumpsAndRamps(testCase)
+            wind = createWindProfile("sequence", [14 17 15], StartTime=[10 30], RampDuration=[0 15]);
+            testCase.verifyEqual(wind.valueAt([0; 10 - 1e-6; 10; 30; 37.5; 45; 90]), ...
+                [14; 14; 17; 17; 16; 15; 15], AbsTol=1e-12);
+            testCase.verifyEqual(wind.time, [0; 10; 30; 45]);
+            testCase.verifyEqual(wind.values, [14; 17; 17; 15]);
+            testCase.verifySize(wind.valueAt(0:5), [1 6]);
+        end
+
+        function sequenceAgreesWithStepAndRamp(testCase)
+            time = (0:0.25:80).';
+            step = createWindProfile("step", [14 16], StartTime=10);
+            ramp = createWindProfile("ramp", [20 13], StartTime=10, RampDuration=40);
+            oneJump = createWindProfile("sequence", [14 16], StartTime=10, RampDuration=0);
+            oneRamp = createWindProfile("sequence", [20 13], StartTime=10, RampDuration=40);
+            testCase.verifyEqual(oneJump.valueAt(time), step.valueAt(time));
+            testCase.verifyEqual(oneRamp.valueAt(time), ramp.valueAt(time), AbsTol=1e-12);
+        end
+
+        function changesMayFollowWithoutPause(testCase)
+            wind = createWindProfile("sequence", [14 18 15], StartTime=[5 10], RampDuration=[5 0]);
+            testCase.verifyEqual(wind.valueAt([7.5; 10 - 1e-9; 10]), [16; 18; 15], AbsTol=1e-6);
+        end
+
+        function unusableSequencesAreRejected(testCase)
+            create = @(speeds, startTimes, durations) createWindProfile( ...
+                "sequence", speeds, StartTime=startTimes, RampDuration=durations);
+            wrongNumber = "fuzzyPitch:createWindProfile:wrongNumberOfChanges";
+            invalidTime = "fuzzyPitch:createWindProfile:invalidTime";
+            testCase.verifyError(@() create(14, 5, 0), wrongNumber);
+            testCase.verifyError(@() create([14 16 15], 5, 0), wrongNumber);
+            testCase.verifyError(@() create([14 16 15], [5 10], 0), wrongNumber);
+            testCase.verifyError(@() create([14 16 15], [10 5], [0 0]), invalidTime);
+            testCase.verifyError(@() create([14 16 15], [5 10], [6 0]), invalidTime);
+            testCase.verifyError(@() create([14 16], 0, 0), invalidTime);
+            testCase.verifyError(@() create([14 16], 5, -1), invalidTime);
+            testCase.verifyError(@() create([14 16], NaN, 0), invalidTime);
+        end
+
         function unusableProfilesAreRejected(testCase)
             wrongNumber = "fuzzyPitch:createWindProfile:wrongNumberOfSpeeds";
             invalidTime = "fuzzyPitch:createWindProfile:invalidTime";
@@ -38,6 +77,7 @@ classdef WindProfileTest < matlab.unittest.TestCase
             testCase.verifyError(@() createWindProfile("step", 14, StartTime=5), wrongNumber);
             testCase.verifyError(@() createWindProfile("step", [14 16]), invalidTime);
             testCase.verifyError(@() createWindProfile("step", [14 16], StartTime=0), invalidTime);
+            testCase.verifyError(@() createWindProfile("step", [14 16], StartTime=[5 10]), invalidTime);
             testCase.verifyError(@() createWindProfile("ramp", [14 16], StartTime=5), invalidTime);
             testCase.verifyError(@() createWindProfile("constant", 0), ...
                 "MATLAB:validators:mustBePositive");
